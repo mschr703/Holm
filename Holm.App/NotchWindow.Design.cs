@@ -11,6 +11,7 @@ using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Platform.Storage;
 using Holm.App.Controls;
+using Holm.Platform;
 using WinNotch;
 using Design = WinNotch.Design;
 
@@ -200,8 +201,12 @@ public sealed partial class NotchWindow
     {
         try
         {
-            if (Environment.ProcessPath is not { } path) return;
-            Process.Start(new ProcessStartInfo(path, "--restart") { UseShellExecute = false });
+            string[] command = AppCommand.Current();
+            var start = new ProcessStartInfo(command[0]) { UseShellExecute = false };
+            foreach (string argument in command.Skip(1)) start.ArgumentList.Add(argument);
+            start.ArgumentList.Add("--restart");
+            using var restarted = Process.Start(start);
+            if (restarted == null) return;
             (Avalonia.Application.Current?.ApplicationLifetime as IClassicDesktopStyleApplicationLifetime)?.Shutdown();
         }
         catch (Exception ex) { Diag.Error(ex); }

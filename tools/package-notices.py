@@ -13,7 +13,11 @@ def copy_notices(assets: Path, destination: Path, rid: str) -> None:
         if details["type"] != "package":
             continue
         name, version = package.lower().split("/")
-        if "webassembly" in name or "buildservices" in name:
+        if "webassembly" in name or "buildservices" in name or "illink.tasks" in name:
+            continue
+        if ".nativeassets." in name and not name.endswith(".win32" if rid == "win-x64" else ".linux"):
+            continue
+        if rid != "win-x64" and ".windows." in name:
             continue
         selected[name] = version
 

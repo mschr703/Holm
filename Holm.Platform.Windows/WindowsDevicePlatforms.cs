@@ -1,3 +1,4 @@
+// Modified for Holm Local by mschr703 (2026).
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -91,26 +92,47 @@ public sealed class WindowsBluetoothPlatform : IBluetoothPlatform
     }
 
     public bool SetConnected(string id, bool connect) => _paired.TryGetValue(id, out var device) && BluetoothControl.SetConnected(device, connect);
-
-    public string? SettingsLink => "ms-settings:bluetooth";
 }
 
-/// <summary>
-/// The Run key, through the WPF app's Autostart (linked). Next to an installed Holm the port shares its entry and
-/// settings, so it only shows the switch; with a data folder of its own (HOLM_DATA) it may change it.
-/// </summary>
+/// <summary>Holm Local has its own startup value, independent of upstream Holm.</summary>
 public sealed class WindowsAutostartPlatform : IAutostartPlatform
 {
+    const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
+    const string ValueName = "HolmLocal";
+
     public bool CanChange => !AppSettings.ReadOnly;
+
+    internal static string Command(string[] args)
+    {
+        if (args.Length is < 1 or > 2 || args.Any(path => !SecurityGuards.TryNormalizeRevealPath(path, out _)))
+            throw new ArgumentException("Expected a local application path.", nameof(args));
+        return string.Join(" ", args.Select(path => $"\"{path}\""));
+    }
 
     public bool IsEnabled
     {
-        get { try { return Autostart.IsEnabled; } catch { return false; } }
+        get
+        {
+            if (!CanChange) return false;
+            try
+            {
+                using var key = Registry.CurrentUser.OpenSubKey(RunKey);
+                return key?.GetValue(ValueName) is string cmd &&
+                       cmd.Equals(Command(AppCommand.Current()), StringComparison.OrdinalIgnoreCase);
+            }
+            catch { return false; }
+        }
     }
 
     public void Set(bool enabled)
     {
         if (!CanChange) return;
-        try { Autostart.Set(enabled); } catch { }
+        try
+        {
+            using var key = Registry.CurrentUser.CreateSubKey(RunKey);
+            if (enabled) key.SetValue(ValueName, Command(AppCommand.Current()));
+            else key.DeleteValue(ValueName, false);
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException) { Diag.Log("Startup setting: " + ex.GetType().Name); }
     }
 }

@@ -1,3 +1,4 @@
+// Modified for Holm Local by mschr703 (2026).
 using System;
 using System.Collections.Generic;
 
@@ -51,8 +52,6 @@ public interface IBluetoothPlatform
     /// <summary>Asks a paired device to connect or disconnect. False if the system didn't take the request.</summary>
     bool SetConnected(string id, bool connect);
 
-    /// <summary>The system's Bluetooth settings, to open from the menu; null where there is no such link.</summary>
-    string? SettingsLink { get; }
 }
 
 /// <summary>A paired Bluetooth device; <paramref name="CanConnect"/>: Holm can ask it to connect (sound devices on Windows).</summary>
@@ -76,7 +75,6 @@ public sealed class NoBluetoothPlatform : IBluetoothPlatform
     public System.Threading.Tasks.Task<bool> SetRadioAsync(bool on) => System.Threading.Tasks.Task.FromResult(false);
     public List<PairedDevice> Paired() => new();
     public bool SetConnected(string id, bool connect) => false;
-    public string? SettingsLink => null;
 }
 
 /// <summary>

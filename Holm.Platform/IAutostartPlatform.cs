@@ -1,3 +1,4 @@
+// Modified for Holm Local by mschr703 (2026).
 using System;
 using System.IO;
 
@@ -6,7 +7,7 @@ namespace Holm.Platform;
 /// <summary>Whether Holm starts when the user signs in (Windows: the Run key; Linux: XDG autostart).</summary>
 public interface IAutostartPlatform
 {
-    /// <summary>False where the switch may not be touched (the port next to an installed Holm on Windows).</summary>
+    /// <summary>Whether this backend can change the startup entry.</summary>
     bool CanChange { get; }
     bool IsEnabled { get; }
     void Set(bool enabled);
@@ -28,8 +29,9 @@ public static class AppCommand
         string process = Environment.ProcessPath ?? "";
         string name = Path.GetFileNameWithoutExtension(process);
         if (name.Equals("dotnet", StringComparison.OrdinalIgnoreCase)
-            && System.Reflection.Assembly.GetEntryAssembly()?.Location is { Length: > 0 } dll)
-            return new[] { process, dll };
+            && Environment.GetCommandLineArgs() is [var dll, ..]
+            && dll.EndsWith(".dll", StringComparison.OrdinalIgnoreCase))
+            return new[] { process, Path.GetFullPath(dll) };
         return new[] { process };
     }
 }

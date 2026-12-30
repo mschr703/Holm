@@ -35,13 +35,15 @@ jobs:
       - name: Build portable test package
         shell: bash
         run: |
-          dotnet publish Holm.App -c Release -r "$RID" --self-contained -p:PublishSingleFile=true -p:PublishReadyToRun=true -p:DebugType=none -o portable
+          dotnet publish Holm.App -c Release -r "$RID" --self-contained -p:PublishSingleFile=true -p:PublishReadyToRun=true -p:DebugType=none -o published
+          # Ship the self-contained binary without native debug symbols from NuGet.
+          mkdir portable
           version=$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' Holm.App/Holm.App.csproj | head -1)
           name="Holm-$version-test-build.$RUN_NUMBER"
           if [[ "$RID" == "win-x64" ]]; then
-            mv portable/Holm.App.exe "portable/$name.exe"
+            mv published/Holm.App.exe "portable/$name.exe"
           else
-            mv portable/Holm.App "portable/$name-linux-x64"
+            mv published/Holm.App "portable/$name-linux-x64"
           fi
           cp LICENSE NOTICE README.md LIESMICH.txt SECURITY.md CHANGELOG.md CONTRIBUTORS.md THIRD-PARTY-NOTICES.txt portable/
           mkdir -p portable/docs

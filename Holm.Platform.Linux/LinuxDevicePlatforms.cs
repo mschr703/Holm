@@ -1,3 +1,4 @@
+// Modified for Holm Local by mschr703 (2026).
 using System;
 using System.Linq;
 using System.Collections.Generic;
@@ -190,7 +191,6 @@ public sealed class LinuxBluetoothPlatform : IBluetoothPlatform
     public bool SetConnected(string id, bool connect)
         => _bus.CallAsync("org.bluez", id, "org.bluez.Device1", connect ? "Connect" : "Disconnect").GetAwaiter().GetResult();
 
-    public string? SettingsLink => null;
 
     /// <summary>BlueZ names the kind of device with an icon name from the freedesktop naming specification.</summary>
     internal static string GlyphFor(string icon) => icon switch

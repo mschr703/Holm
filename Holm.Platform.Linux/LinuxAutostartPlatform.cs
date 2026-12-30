@@ -25,12 +25,13 @@ public sealed class LinuxAutostartPlatform : IAutostartPlatform
         return Path.Combine(config, "autostart", "holm-local.desktop");
     }
 
-    public bool CanChange => true;
+    public bool CanChange => !AppSettings.ReadOnly;
 
     public bool IsEnabled
     {
         get
         {
+            if (!CanChange) return false;
             try { return File.Exists(_file) && File.ReadAllText(_file).Contains("Exec=" + Exec(AppCommand.Current()) + "\n"); }
             catch { return false; }
         }
@@ -38,6 +39,7 @@ public sealed class LinuxAutostartPlatform : IAutostartPlatform
 
     public void Set(bool enabled)
     {
+        if (!CanChange) return;
         try
         {
             if (!enabled)
@@ -60,7 +62,7 @@ public sealed class LinuxAutostartPlatform : IAutostartPlatform
         "Terminal=false",
         "NoDisplay=true",
         "X-GNOME-Autostart-enabled=true",
-        "") ;
+        "");
 
     /// <summary>The Exec line: each argument quoted, with what the desktop entry specification asks to escape.</summary>
     internal static string Exec(string[] command)
