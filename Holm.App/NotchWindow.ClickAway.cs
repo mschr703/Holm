@@ -24,7 +24,10 @@ public sealed partial class NotchWindow
     bool ClosesOnClickAway => (_hovered && !PinnedClockOpen) || _peekActive || _volumePeek || (_taskVisible && _taskHide.IsEnabled);
 
     /// <summary>Starts or stops watching for clicks away as the notch opens and closes (from ApplyState).</summary>
-    void WatchClicksAway() => _clickAway.Watch(ClosesOnClickAway);
+    void WatchClicksAway()
+    {
+        if (SelfTestFolder == null) _clickAway.Watch(ClosesOnClickAway);
+    }
 
     void OnClickedElsewhere()
     {

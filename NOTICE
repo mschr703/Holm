@@ -9,7 +9,14 @@ This is an independent fork. The changes remove the social and cloud services,
 file sharing, update installer and other integrations. The desktop UI, platform
 services, settings, translations, automated checks and documentation have been
 adapted. Usage reporting now uses Codex app-server and Claude Code's status
-line, with a choice for each provider.
+line, with a choice for each provider. Weather, synced lyrics, clipboard history
+and notification previews have separate opt-in controls.
+
+Optional weather data from Open-Meteo (https://open-meteo.com/), with location
+data from GeoNames (https://www.geonames.org/). Weather values are rounded
+for display and precipitation is summarized for the coming hour.
+https://creativecommons.org/licenses/by/4.0/
+Optional synced lyrics from LRCLIB (https://lrclib.net/).
 
 Holm versions up to 2.9.0 were distributed under the MIT license.
 Copyright (c) 2026 ademerci. The parent revision of this fork uses Apache 2.0.

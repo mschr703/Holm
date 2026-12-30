@@ -123,12 +123,12 @@ public sealed partial class NotchWindow
         _expandDelay.Tick += (_, _) =>
         {
             _expandDelay.Stop();
-            if (_island.IsPointerOver && !_stayClosed && !_taskVisible) SetExpanded(true);
+            if (SelfTestFolder == null && _island.IsPointerOver && !_stayClosed && !_taskVisible) SetExpanded(true);
         };
         _collapseDelay.Tick += (_, _) =>
         {
             _collapseDelay.Stop();
-            if (Environment.TickCount64 < _suppressPointerExitUntil) return;
+            if (SelfTestFolder != null || Environment.TickCount64 < _suppressPointerExitUntil) return;
             // Dragging a slider, a menu open or typing: try again shortly.
             if (PinnedClockOpen) return;
             if (_menuOpen || KeepOpenForTyping || _volSlider.IsDragging || _mixerDragging) { _collapseDelay.Start(); return; }
@@ -136,7 +136,7 @@ public sealed partial class NotchWindow
         };
         _island.PointerEntered += (_, e) =>
         {
-            if (_positionHeld || _settings.HideNotch) return; // hidden notch: only the shortcut opens it
+            if (SelfTestFolder != null || _positionHeld || _settings.HideNotch) return; // hidden notch: only the shortcut opens it
             _collapseDelay.Stop();
             // An enter without the pointer having moved isn't one: see CloseFromInside.
             if (_stayClosed && Point.Distance(e.GetPosition(this), _closedAt) > 3) _stayClosed = false;

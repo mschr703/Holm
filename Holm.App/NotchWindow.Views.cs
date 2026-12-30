@@ -18,7 +18,7 @@ namespace Holm.App;
 public sealed partial class NotchWindow
 {
     static readonly IBrush Dim = Look.Prism ? Look.Brush(Look.Current.DimColor) : Look.InkA(0xA6),
-        Faint = Look.Prism ? Look.Brush(Look.Current.FaintColor) : Look.InkA(0x66), ArtFallback = Brush("#FF262628");
+        Faint = Look.Prism ? Look.Brush(Look.Current.FaintColor) : Look.InkA(0x66), ArtFallback = Look.Current.IsDark ? Brush("#FF262628") : Look.InkA(0x20);
     static readonly FontFamily IconFont = Fonts.Icons;
     static readonly FontFamily DisplayFont = Fonts.Display;
     static readonly Geometry PlayGeo = Geometry.Parse("M3,1 L16,9 L3,17 Z"),
@@ -246,6 +246,7 @@ public sealed partial class NotchWindow
         _mediaPanel.Children.Add(head);
         _mediaPanel.Children.Add(_progressRow);
         _mediaPanel.Children.Add(controls);
+        BuildLyrics();
 
         // No music: time and date stay at the top of home.
         var clockHeader = _clockHeader = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto") };
@@ -253,6 +254,7 @@ public sealed partial class NotchWindow
         clockStack.Children.Add(_clockBig);
         clockStack.Children.Add(_dateText);
         clockHeader.Children.Add(clockStack);
+        BuildWeather(clockHeader);
         _clockPanel.Children.Add(clockHeader);
         BuildClockView(clockStack);
 
@@ -342,6 +344,7 @@ public sealed partial class NotchWindow
     {
         var info = _info;
         _mediaClockHeader.IsVisible = _settings.MediaControls && info != null;
+        _mediaWeather.IsVisible = _settings.Weather && _weather != null && _mediaClockHeader.IsVisible;
         if (Look.Instrument) PlaceToolBar(_mediaClockHeader.IsVisible);
         RefreshHomePlayer();
         _compactArt.Background = ArtBrush(info?.Art);

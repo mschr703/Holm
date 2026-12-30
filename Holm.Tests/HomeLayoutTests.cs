@@ -14,7 +14,7 @@ public class HomeLayoutTests
 
         Assert.True(layout.IsUsual);
         Assert.Equal(new[] { "tools", "main", "today", "live", "shelf", "status" }, layout.Sections);
-        Assert.Equal(new[] { "notes", "reminders", "calculator", "mixer", "ai", "settings" }, layout.ToolOrder);
+        Assert.Equal(new[] { "notes", "reminders", "calculator", "mixer", "ai", "clipboard", "settings" }, layout.ToolOrder);
         Assert.Empty(layout.Hidden);
         Assert.Empty(layout.Swapped);
         Assert.Empty(layout.HiddenTools);

@@ -17,4 +17,6 @@ public sealed class WindowsPlatformServices : IPlatformServices
     public IClickAwayPlatform ClickAway { get; } = new WindowsClickAwayPlatform();
     public IForegroundPlatform Foreground { get; } = new WindowsForegroundPlatform();
     public ISoundPlatform Sound { get; } = new WindowsSoundPlatform();
+    public IClipboardPlatform Clipboard { get; } = new WindowsClipboardPlatform();
+    public INotificationsPlatform Notifications { get; } = new WindowsNotificationsPlatform();
 }

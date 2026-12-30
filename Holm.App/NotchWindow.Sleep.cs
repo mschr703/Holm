@@ -58,6 +58,7 @@ public sealed partial class NotchWindow
         moon.Children.Add(_sleepBtn);
         moon.Children.Add(_sleepText);
         var right = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top };
+        right.Children.Add(_mediaWeather);
         right.Children.Add(moon);
         return right;
     }

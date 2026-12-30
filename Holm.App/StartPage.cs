@@ -148,7 +148,7 @@ sealed class StartPage : HubView
         HomeLayout.Tools => (L10n.T("Tool bar"), L10n.T("Quick tools and sleep timer."), "", Color.FromRgb(0x5E, 0x5C, 0xE6)),
         HomeLayout.Main => (L10n.T("Player and clock"), L10n.T("Shows the clock when music stops."), "", Color.FromRgb(0xFF, 0x37, 0x5F)),
         HomeLayout.Today => (L10n.T("Reminder and note"), L10n.T("Visible when music stops."), "", Color.FromRgb(0xFF, 0x9F, 0x0A)),
-        HomeLayout.Live => (L10n.T("Activity"), L10n.T("Downloads and timers."), "", Color.FromRgb(0x34, 0xC7, 0x59)),
+        HomeLayout.Live => (L10n.T("Activity"), L10n.T("Notifications, downloads and timers."), "", Color.FromRgb(0x34, 0xC7, 0x59)),
         HomeLayout.Shelf => (L10n.T("Shelf"), L10n.T("Files saved for later."), "", Color.FromRgb(0x8E, 0x8E, 0x93)),
         _ => (L10n.T("Battery and volume"), L10n.T("Bluetooth and audio controls."), "", Color.FromRgb(0x0A, 0x84, 0xFF)),
     };

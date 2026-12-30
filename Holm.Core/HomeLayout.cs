@@ -17,13 +17,13 @@ internal sealed class HomeLayout
     public const string Tools = "tools", Main = "main", Today = "today", Live = "live", Shelf = "shelf", Status = "status";
 
     // The tools in the bar.
-    public const string Notes = "notes", Reminders = "reminders", Calculator = "calculator", Mixer = "mixer", Ai = "ai", Settings = "settings";
+    public const string Notes = "notes", Reminders = "reminders", Calculator = "calculator", Mixer = "mixer", Ai = "ai", Clipboard = "clipboard", Settings = "settings";
 
     /// <summary>The sections from top to bottom as Holm shows them unless you move them.</summary>
     public static readonly IReadOnlyList<string> UsualSections = new[] { Tools, Main, Today, Live, Shelf, Status };
 
     /// <summary>The tools from left to right as Holm shows them unless you move them.</summary>
-    public static readonly IReadOnlyList<string> UsualTools = new[] { Notes, Reminders, Calculator, Mixer, Ai, Settings };
+    public static readonly IReadOnlyList<string> UsualTools = new[] { Notes, Reminders, Calculator, Mixer, Ai, Clipboard, Settings };
 
     /// <summary>
     /// What you can hide: the tool bar, the two cards, and the battery and volume. The player and clock always shows;

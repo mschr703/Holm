@@ -7,6 +7,8 @@ using System.Text.Json.Serialization;
 
 namespace WinNotch;
 
+internal enum Extra { Weather, Lyrics, Clipboard, Notifications }
+
 internal sealed class AppSettings
 {
     public string Language { get; set; } = "system";
@@ -83,6 +85,11 @@ internal sealed class AppSettings
     public string Design { get; set; } = "";
     /// <summary>The accent colour as "#RRGGBB", or empty for the design's own. Applies at the next start.</summary>
     public string AccentColor { get; set; } = "";
+    public bool Weather { get; set; }
+    public WeatherPlace? WeatherCity { get; set; }
+    public bool Lyrics { get; set; }
+    public bool ClipboardHistory { get; set; }
+    public bool Notifications { get; set; }
     public bool CodexUsage { get; set; }
     public bool ClaudeUsage { get; set; }
     [JsonIgnore] public bool AiUsage => CodexUsage || ClaudeUsage;
@@ -151,6 +158,44 @@ internal sealed class AppSettings
 
     public void Save() => TrySave();
 
+    internal bool Enabled(Extra feature) => feature switch
+    {
+        Extra.Weather => Weather,
+        Extra.Lyrics => Lyrics,
+        Extra.Clipboard => ClipboardHistory,
+        Extra.Notifications => Notifications,
+        _ => throw new ArgumentOutOfRangeException(nameof(feature)),
+    };
+
+    internal bool TrySetExtra(Extra feature, bool enabled, string? folder = null)
+    {
+        bool previous = Enabled(feature);
+        void Set(bool value)
+        {
+            switch (feature)
+            {
+                case Extra.Weather: Weather = value; break;
+                case Extra.Lyrics: Lyrics = value; break;
+                case Extra.Clipboard: ClipboardHistory = value; break;
+                case Extra.Notifications: Notifications = value; break;
+            }
+        }
+        Set(enabled);
+        if (ReadOnly || TrySave(folder)) return true;
+        // Never start without a successful opt-in. An off switch still stops the service for this session.
+        if (enabled) Set(previous);
+        return false;
+    }
+
+    internal bool TrySetCity(WeatherPlace? place, string? folder = null)
+    {
+        if (place != null && (!Weather || !place.IsValid)) return false;
+        var previous = WeatherCity;
+        WeatherCity = place;
+        if (ReadOnly || TrySave(folder)) return true;
+        WeatherCity = previous;
+        return false;
+    }
     internal bool TrySetUsage(AiTool tool, bool enabled, string? folder = null)
     {
         bool codex = CodexUsage, claude = ClaudeUsage;

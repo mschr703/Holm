@@ -95,12 +95,15 @@ public sealed partial class NotchWindow
         customize.Items.Add(expandedSize);
         customize.Items.Add(expandedWidth);
         customize.Items.Add(bounceLevel);
+        var extras = new MenuItem { Header = L10n.T("Extras") };
+        extras.Click += (_, _) => Dispatcher.UIThread.Post(() => ShowHub("extras"), DispatcherPriority.Background);
         var usage = new MenuItem { Header = L10n.T("AI usage") };
         usage.Click += (_, _) => Dispatcher.UIThread.Post(() => ShowHub("usage"), DispatcherPriority.Background);
         var menu = new ContextMenu();
         menu.Items.Add(_menuTimer);
         menu.Items.Add(_menuSleep);
         menu.Items.Add(new Separator());
+        menu.Items.Add(extras);
         menu.Items.Add(usage);
         menu.Items.Add(settings);
         menu.Items.Add(customize);

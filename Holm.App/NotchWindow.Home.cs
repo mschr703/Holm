@@ -11,7 +11,7 @@ namespace Holm.App;
 
 /// <summary>
 /// The open notch's start page (home) in the sections you arranged under Settings › Start page (HomeLayout.cs): the
-/// tool bar, the player or clock, the two cards, the activity (downloads and the timer), the
+/// tool bar, the player or clock, the two cards, the activity (notifications, downloads and the timer), the
 /// shelf, and the battery and volume. Each section is a panel of its own in the open notch, in your order; a tool's
 /// page takes the place of the player and everything else of home while it is open. Unless you change it, the
 /// layout is Holm's usual one.
@@ -44,6 +44,8 @@ public sealed partial class NotchWindow
         new(HomeLayout.Calculator, L10n.T("Calculator"), (brush, size) => ToolIcon("", brush, size), () => _settings.Calculator, () => _settings.Calculator = true),
         new(HomeLayout.Mixer, L10n.T("Volume per app"), (brush, size) => ToolIcon(MixerGlyph, brush, size), () => _settings.AppVolume, () => _settings.AppVolume = true),
         new(HomeLayout.Ai, L10n.T("AI usage"), AiUsageIcon, () => _settings.AiUsage, DisabledHint: L10n.T("Choose a provider in Settings › AI usage.")),
+        new(HomeLayout.Clipboard, L10n.T("Clipboard history"), (brush, size) => ToolIcon(ClipboardGlyph, brush, size),
+            () => _settings.ClipboardHistory, DisabledHint: L10n.T("Enable clipboard history in Extras.")),
         new(HomeLayout.Settings, L10n.T("Settings"), (brush, size) => ToolIcon("", brush, size)),
     }, StartPageSwitches());
 
@@ -94,6 +96,7 @@ public sealed partial class NotchWindow
         var buttons = new Dictionary<string, Control>
         {
             [HomeLayout.Notes] = _notesToolBtn, [HomeLayout.Reminders] = _remindersToolBtn, [HomeLayout.Calculator] = _calculatorToolBtn,
+            [HomeLayout.Clipboard] = _clipboardToolBtn,
             [HomeLayout.Ai] = _aiToolBtn, [HomeLayout.Mixer] = _mixerToolBtn, [HomeLayout.Settings] = _settingsToolBtn,
         };
         var wanted = _home.ToolOrder.Select(tool => buttons[tool]).ToList();
@@ -169,6 +172,13 @@ public sealed partial class NotchWindow
         Grid.SetColumn(_clockStack, main ? 1 : 0);
         _clockStack.HorizontalAlignment = main ? HorizontalAlignment.Right : HorizontalAlignment.Left;
         foreach (var line in _clockStack.Children) line.HorizontalAlignment = main ? HorizontalAlignment.Right : HorizontalAlignment.Stretch;
+        foreach (var weather in new Control[] { _weatherLine, _weatherAdd })
+        {
+            Grid.SetColumn(weather, main ? 0 : 1);
+            weather.HorizontalAlignment = main ? HorizontalAlignment.Left : HorizontalAlignment.Right;
+            weather.Margin = main ? new Thickness(0, weather.Margin.Top, 12, 0) : new Thickness(12, weather.Margin.Top, 0, 0);
+        }
+        foreach (var line in _weatherLine.Children) line.HorizontalAlignment = main ? HorizontalAlignment.Left : HorizontalAlignment.Right;
 
         // Below the line: the volume on the left, the batteries on the right.
         bool status = _home.IsSwapped(HomeLayout.Status);

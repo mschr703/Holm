@@ -108,7 +108,8 @@ public sealed partial class NotchWindow
         var appAssembly = typeof(NotchWindow).Assembly;
         string version = appAssembly.GetName().Version?.ToString(3) ?? "";
         _settingsWindow = new SettingsWindow(_platform, SettingsGroups(), version, () => _settings.Animations, page,
-            new[] { new HubPage("usage", "", L10n.T("AI usage"), L10n.T("Show your account limits in the notch."), BuildUsageSettings, Icon: AiUsageDial),
+            new[] { new HubPage("extras", "\uE71D", L10n.T("Extras"), L10n.T("Each switch takes effect immediately."), BuildExtras),
+                new HubPage("usage", "", L10n.T("AI usage"), L10n.T("Show your account limits in the notch."), BuildUsageSettings, Icon: AiUsageDial),
                 new HubPage(StartPage.Key, "\uE8A9", L10n.T("Start page"), L10n.T("Arrange sections and tools."), BuildStartPage),
                 new HubPage("language", "", L10n.T("Language"), L10n.T("The language Holm speaks."), LanguagePage, Top: true),
                 new HubPage("design", "", L10n.T("Design"), L10n.T("Theme and accent colour."), DesignPage) });

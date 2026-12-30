@@ -71,6 +71,8 @@ public sealed partial class NotchWindow : Window
         _media = new MediaService(platform.Media);
         _audio = platform.Audio;
         _autostart = platform.Autostart;
+        _notifications = platform.Notifications;
+        _clipboardPlatform = platform.Clipboard;
         InitDevices(platform);
         InitMixer(platform);
         InitDownloads(platform);
@@ -104,6 +106,7 @@ public sealed partial class NotchWindow : Window
         BuildViews();
         BuildShelf();
         BuildToday();
+        BuildNotifications();
         _liveSection.Children.AddRange(new Control[] { _downloadRow, _timerRow });
         _shelfSection.Children.Add(_shelfRow);
         ApplyHomeLayout();
@@ -155,6 +158,9 @@ public sealed partial class NotchWindow : Window
         _trimTimer.Start();
         if (SelfTestFolder == null)
         {
+            if (_settings.Weather) RefreshWeather();
+            StartClipboard();
+            if (_settings.Notifications) StartNotifications(ask: false);
             _audio.Start();
             if (_settings.MediaControls) _ = _media.StartAsync();
         }
@@ -180,6 +186,10 @@ public sealed partial class NotchWindow : Window
         _fade = null;
         _hotKey.Stop();
         _clickAway.Watch(false);
+        StopWeather();
+        StopLyrics();
+        StopClipboard();
+        StopNotifications();
         StopAiUsage();
         base.OnClosed(e);
     }
@@ -255,6 +265,12 @@ public sealed partial class NotchWindow : Window
         // Minimize when idle: a small pill without shoulders while nothing is going on.
         bool mini = browserMini || (target == NotchState.Idle && _settings.MiniIdle);
         double w, h, r;
+        if (target != NotchState.Expanded && _noticeDetails)
+        {
+            _noticeDetails = false;
+            RenderNotices(resize: false);
+        }
+        PrepareLyrics(target == NotchState.Expanded);
         switch (target)
         {
             case NotchState.Expanded:
@@ -331,6 +347,7 @@ public sealed partial class NotchWindow : Window
         }
         UpdateBackdrop();
         UpdateEqualizer();
+        UpdateLyricsTimerState();
     }
 
     /// <summary>Room for a shape this high at this scale, including the spring's overshoot.</summary>

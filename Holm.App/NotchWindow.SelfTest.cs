@@ -446,7 +446,7 @@ public sealed partial class NotchWindow
 
     async Task SnapshotHubAsync(string folder)
     {
-        foreach (var page in new[] { "general", "usage", "local", "start", "design", "language" })
+        foreach (var page in new[] { "general", "usage", "local", "start", "design", "language", "extras" })
         {
             ShowHub(page);
             await Task.Delay(350);
@@ -456,7 +456,9 @@ public sealed partial class NotchWindow
             picture.Render(hub);
             picture.Save(Path.Combine(folder, "settings-" + page + ".png"), new PngBitmapEncoderOptions());
             if (page == "usage") CheckProviderControls(hub);
+            if (page == "extras") await CheckExtraControlsAsync(hub, folder);
         }
         _settingsWindow?.Close();
+        await SnapshotExtrasAsync(folder);
     }
 }

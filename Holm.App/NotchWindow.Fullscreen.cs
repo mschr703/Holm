@@ -68,6 +68,7 @@ public sealed partial class NotchWindow
                 UpdateHitRegion(_shapeW, _shapeH, _shapeScale);
             }
             UpdateEqualizer();
+            UpdateLyricsTimerState();
         }
         if (_browserInFront != wasBrowser || (wasFullscreen && !front.Fullscreen && !HiddenByChoice)) ApplyState(animate: true);
         // As the WPF app: back above a window that covers it, but not while its menu is open (the menu would flicker).

@@ -23,7 +23,7 @@ namespace Holm.App;
 /// </summary>
 public sealed partial class NotchWindow
 {
-    enum Tool { None, Notes, Reminders, Calculator, Mixer, Ai }
+    enum Tool { None, Notes, Reminders, Calculator, Mixer, Ai, Clipboard }
 
     static readonly IBrush ToolLit = Look.InkA(0x29);
 
@@ -123,6 +123,7 @@ public sealed partial class NotchWindow
         _aiToolBtn.Click += () => ToggleTool(Tool.Ai);
         _toolBar.Children.Add(_aiToolBtn);
         _aiToolBtn.IsVisible = false;
+        _clipboardToolBtn = ToolButton(L10n.T("Clipboard"), ClipboardGlyph, Tool.Clipboard, L10n.T("Clipboard history"));
         _settingsToolBtn = ToolWord(L10n.T("Settings"), "");
         ToolTip.SetTip(_settingsToolBtn, L10n.T("Settings"));
         _settingsToolBtn.Click += () => Dispatcher.UIThread.Post(OpenSettings, DispatcherPriority.Background);
@@ -228,6 +229,7 @@ public sealed partial class NotchWindow
         _toolPage.Children.Add(_calculatorPage);
         _toolPage.Children.Add(BuildMixerPage());
         _toolPage.Children.Add(_aiPage);
+        _toolPage.Children.Add(BuildClipboardPage());
         Deactivated += (_, _) => OnDeactivated();
         RefreshToolBar();
         return _toolPage;
@@ -241,6 +243,7 @@ public sealed partial class NotchWindow
         (_calculatorPage, _calculatorToolBtn, Tool.Calculator),
         (_mixerPage, _mixerToolBtn, Tool.Mixer),
         (_aiPage, _aiToolBtn, Tool.Ai),
+        (_clipboardPage, _clipboardToolBtn, Tool.Clipboard),
     };
 
     /// <summary>Opens a tool's page, or goes back home when it is open already.</summary>
@@ -280,10 +283,12 @@ public sealed partial class NotchWindow
             if (match) activePage = page;
         }
         if (tool != Tool.Mixer) HideMixer();
+        if (tool != Tool.Clipboard) _clipRows.Children.Clear();
         if (tool == Tool.Notes) ShowNotes();
         else if (tool == Tool.Reminders) ShowRemindersPage();
         else if (tool == Tool.Calculator) ShowCalculator();
         else if (tool == Tool.Mixer) ShowMixerPage();
+        else if (tool == Tool.Clipboard) ShowClipboardPage();
         else if (tool == Tool.Ai)
         {
             FillAiPage();
@@ -305,6 +310,7 @@ public sealed partial class NotchWindow
         _calculatorToolBtn.IsVisible = _settings.Calculator && !_home.IsToolHidden(HomeLayout.Calculator);
         _mixerToolBtn.IsVisible = _settings.AppVolume && !_home.IsToolHidden(HomeLayout.Mixer);
         _aiToolBtn.IsVisible = _settings.AiUsage && !_home.IsToolHidden(HomeLayout.Ai);
+        _clipboardToolBtn.IsVisible = _settings.ClipboardHistory && !_home.IsToolHidden(HomeLayout.Clipboard);
         _settingsToolBtn.IsVisible = !_home.IsToolHidden(HomeLayout.Settings);
         foreach (var (_, button, which) in ToolPages())
         {

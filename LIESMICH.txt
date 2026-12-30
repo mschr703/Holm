@@ -12,6 +12,34 @@ Fahr oben in der Bildschirmmitte über die Notch. Über das Zahnrad oder einen
 Rechtsklick kommst du in die Einstellungen. Die Sprache kannst du unter
 „Language“ auf Deutsch stellen.
 
+Vier optionale Extras
+
+Öffne per Rechtsklick auf die Notch „Extras“. Jeder Schalter wirkt sofort.
+Beim ersten Start sind alle vier aus. Die KI-Nutzung bleibt davon unabhängig.
+
+• Wetter – Gib eine Stadt oder Postleitzahl ein und wähle einen Treffer aus.
+  Open-Meteo erhält deine Suche und die Koordinaten der gewählten Stadt.
+  Die App ortet dein Gerät nicht. Sie merkt sich den Ort auch nach dem
+  Ausschalten. Mit „Ort löschen“ entfernst du ihn.
+  Wetterdaten von Open-Meteo (https://open-meteo.com/), Ortsdaten von GeoNames.
+
+• Songtexte – Aktiviere auch die Mediensteuerung unter „Startseite“.
+  Beim Öffnen des Players fragt die Notch LRCLIB nach synchronisiertem Text.
+  Dafür übermittelt sie Titel und Interpret sowie ggf. Album und Dauer.
+  Für manche Titel gibt es keinen passenden Text. https://lrclib.net/
+
+• Zwischenablageverlauf – Kopiere Text oder ein Bild. Öffne das Symbol der
+  Zwischenablage in der Notch. Ein Klick kopiert einen Eintrag erneut.
+  Bis zu 20 Einträge bleiben im Arbeitsspeicher. Unmarkierte Passwörter
+  können dabei sein. Unter Linux hängt die Funktion von X11 und XFixes ab.
+
+• Benachrichtigungen – Windows muss den Zugriff erlauben. Unter Linux muss
+  der Desktop den Zugriff auf neue Meldungen über D-Bus zulassen. Klicke
+  auf die neue Meldung in der aufgeklappten Notch, um ihren Text zu lesen.
+
+Das Ausschalten löscht den jeweiligen Verlauf in Holm. Die Zwischenablage,
+Berechtigungen und Meldungen des Betriebssystems bleiben unverändert.
+
 Codex und Claude Code
 
 Wähle per Rechtsklick „KI-Nutzung“. Beide Verbindungen sind anfangs aus.
