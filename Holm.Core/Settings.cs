@@ -85,6 +85,50 @@ internal sealed class AppSettings
     public string Design { get; set; } = "";
     /// <summary>The accent colour as "#RRGGBB", or empty for the design's own. Applies at the next start.</summary>
     public string AccentColor { get; set; } = "";
+    public bool Calls { get; set; }
+    public bool PauseForCalls { get; set; }
+    public bool Privacy { get; set; }
+    public bool Dictation { get; set; }
+    public bool Vpn { get; set; }
+    public bool ClearPasswords { get; set; }
+    public bool ColorPicker { get; set; }
+    public bool WebSearch { get; set; }
+    public bool Screenshots { get; set; }
+    public bool ScreenshotText { get; set; }
+    public bool NotchOnlyPopups { get; set; }
+    public bool Connectivity { get; set; }
+    public bool CapsLock { get; set; }
+    public bool DiskWarning { get; set; }
+    public bool DiskWarned { get; set; }
+    public bool UsbDrives { get; set; }
+    public bool Jelly { get; set; }
+    public bool SkyColors { get; set; }
+    public bool ShowVerity { get; set; }
+    public bool VerityInClosedNotch { get; set; }
+    // Older Holm test profiles may contain a numeric WinterMode. Keep their choices dormant.
+    [JsonPropertyName("WinterEffectsEnabled")]
+    public bool WinterMode { get; set; }
+    public bool WinterSidebarHat { get; set; } = true;
+    public WinterFeature WinterFeatures { get; set; } = Winter.Defaults;
+    public DateOnly? WinterSleighSeen { get; set; }
+    public bool WeatherAutoLocation { get; set; }
+    public bool QuietHours { get; set; }
+    public bool MutePopOuts { get; set; }
+    public bool ClosedNotchMessages { get; set; }
+    public bool AiLauncher { get; set; }
+    public bool NetworkTools { get; set; }
+    public bool PingAuthenticator { get; set; }
+    public string? EncryptedPing { get; set; }
+    public string SearchEngine { get; set; } = "google";
+    public string? Ai { get; set; }
+    public string? SettingsLockHash { get; set; }
+    public DateTime? VerityFedAt { get; set; }
+    public string QuietFrom { get; set; } = "22:00";
+    public string QuietUntil { get; set; } = "07:00";
+    public List<string> QuietVips { get; set; } = new();
+    public List<string> MutedApps { get; set; } = new();
+    public List<string> AdditionalUsage { get; set; } = new();
+    public Dictionary<string, string> ReportFiles { get; set; } = new();
     public bool Weather { get; set; }
     public WeatherPlace? WeatherCity { get; set; }
     public bool Lyrics { get; set; }
@@ -92,7 +136,7 @@ internal sealed class AppSettings
     public bool Notifications { get; set; }
     public bool CodexUsage { get; set; }
     public bool ClaudeUsage { get; set; }
-    [JsonIgnore] public bool AiUsage => CodexUsage || ClaudeUsage;
+    [JsonIgnore] public bool AiUsage => CodexUsage || ClaudeUsage || AdditionalUsage is { Count: > 0 };
     public bool AiRings { get; set; } = true;
     /// <summary>Large clock view: show seconds next to the time.</summary>
     public bool ClockShowSeconds { get; set; } = true;
@@ -145,7 +189,13 @@ internal sealed class AppSettings
             if (SecurityGuards.IsLink(FilePath)) return new();
             if (!File.Exists(FilePath)) return new();
             SecurityGuards.SetPrivatePermissions(FilePath);
-            return JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(FilePath)) ?? new();
+            var settings = JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(FilePath)) ?? new();
+            settings.MutedApps = NotificationRules.Clean(settings.MutedApps);
+            settings.QuietVips = NotificationRules.Clean(settings.QuietVips);
+            settings.ReportFiles ??= new();
+            settings.AdditionalUsage = NotificationRules.Clean(settings.AdditionalUsage);
+            settings.AdditionalUsage.RemoveAll(id => !Array.Exists(UsageFeed.All, f => f.Id == id));
+            return settings;
         }
         catch (Exception ex)
         {
@@ -157,6 +207,7 @@ internal sealed class AppSettings
     }
 
     public void Save() => TrySave();
+    internal bool Persist() => ReadOnly || TrySave();
 
     internal bool Enabled(Extra feature) => feature switch
     {
@@ -194,6 +245,15 @@ internal sealed class AppSettings
         WeatherCity = place;
         if (ReadOnly || TrySave(folder)) return true;
         WeatherCity = previous;
+        return false;
+    }
+    // Do not turn on a listener if the opt-in failed to persist. Stopping always takes effect.
+    internal bool ChangeSwitch(bool before, bool on, Action<bool> assign, string? folder = null)
+    {
+        if (before == on) return true;
+        assign(on);
+        if (ReadOnly || TrySave(folder)) return true;
+        if (on) assign(before);
         return false;
     }
     internal bool TrySetUsage(AiTool tool, bool enabled, string? folder = null)

@@ -52,6 +52,16 @@ public sealed unsafe class WindowsClipboardPlatform : IClipboardPlatform
         return true;
     }
 
+    public bool ClearPrivate(uint sequence)
+    {
+        if (sequence == 0 || _window == IntPtr.Zero || !OpenClipboard(_window)) return false;
+        try
+        {
+            uint format = RegisterClipboardFormatW("ExcludeClipboardContentFromMonitorProcessing");
+            return format != 0 && IsClipboardFormatAvailable(format) && sequence == Sequence && EmptyClipboard();
+        }
+        finally { CloseClipboard(); }
+    }
     public void Stop()
     {
         if (_window == IntPtr.Zero) return;
@@ -81,6 +91,11 @@ public sealed unsafe class WindowsClipboardPlatform : IClipboardPlatform
         public IntPtr Instance, Icon, Cursor, Background, MenuName, ClassName, IconSmall;
     }
 
+    [DllImport("user32.dll")] static extern bool OpenClipboard(IntPtr owner);
+    [DllImport("user32.dll")] static extern bool CloseClipboard();
+    [DllImport("user32.dll")] static extern bool EmptyClipboard();
+    [DllImport("user32.dll")] static extern bool IsClipboardFormatAvailable(uint format);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode, ExactSpelling = true)] static extern uint RegisterClipboardFormatW(string format);
     [DllImport("user32.dll")] static extern uint GetClipboardSequenceNumber();
     [DllImport("kernel32.dll")] static extern IntPtr GetModuleHandleW(IntPtr name);
     [DllImport("user32.dll")] static extern ushort RegisterClassExW(ref WndClassEx wc);

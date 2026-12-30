@@ -17,6 +17,13 @@ public sealed class WindowsPlatformServices : IPlatformServices
     public IClickAwayPlatform ClickAway { get; } = new WindowsClickAwayPlatform();
     public IForegroundPlatform Foreground { get; } = new WindowsForegroundPlatform();
     public ISoundPlatform Sound { get; } = new WindowsSoundPlatform();
+    public ISensorPlatform CreateSensors() => new WindowsSensorPlatform();
+    public IConnectivityPlatform Connectivity { get; } = new WindowsConnectivityPlatform();
+    public ICapsLockPlatform CapsLock { get; } = new WindowsCapsLockPlatform();
+    public ILocationPlatform Location { get; } = new WindowsLocationPlatform();
+    public IMediaKeysPlatform MediaKeys { get; } = new WindowsMediaKeysPlatform();
+    public IRemovableDrivesPlatform Drives { get; } = new WindowsRemovableDrivesPlatform();
+    public IScreenPlatform Screen { get; } = new WindowsScreenPlatform();
     public IClipboardPlatform Clipboard { get; } = new WindowsClipboardPlatform();
     public INotificationsPlatform Notifications { get; } = new WindowsNotificationsPlatform();
 }

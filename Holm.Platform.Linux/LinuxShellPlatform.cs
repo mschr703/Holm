@@ -74,4 +74,37 @@ public sealed class LinuxShellPlatform : IShellPlatform
         }
         catch (System.ComponentModel.Win32Exception) { }
     }
+
+    public string? ScreenshotsFolder()
+    {
+        string home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        string config = Environment.GetEnvironmentVariable("XDG_CONFIG_HOME") is { Length: > 0 } c ? c : Path.Combine(home, ".config");
+        string pictures = Path.Combine(home, "Pictures");
+        try
+        {
+            string file = Path.Combine(config, "user-dirs.dirs");
+            if (File.Exists(file) && UserDir(File.ReadAllLines(file), home, "XDG_PICTURES_DIR") is { } dir) pictures = dir;
+        }
+        catch (IOException) { }
+        catch (UnauthorizedAccessException) { }
+        string screenshots = Path.Combine(pictures, "Screenshots");
+        return Directory.Exists(screenshots) ? screenshots : null;
+    }
+
+    public void OpenDrive(string root)
+    {
+        if (SecurityGuards.TryNormalizeRevealPath(root, out string safe) && Directory.Exists(safe))
+            XdgOpen(safe);
+    }
+
+    public void OpenStorage()
+    {
+        foreach (var tool in new[] { "/usr/bin/baobab", "/usr/bin/filelight", "/usr/bin/qdirstat" })
+        {
+            if (!File.Exists(tool)) continue;
+            Process.Start(new ProcessStartInfo(tool) { UseShellExecute = false })?.Dispose();
+            return;
+        }
+        XdgOpen(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile));
+    }
 }

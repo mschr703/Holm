@@ -112,6 +112,7 @@ public sealed partial class NotchWindow
         bool home = _tool == Tool.None;
         _toolRow.IsVisible = home ? !_home.IsHidden(HomeLayout.Tools) : true;
         _mainSection.IsVisible = home;
+        PlaceVerityLane();
         // The cards belong to the clock: while music plays they make way, as before.
         _todaySection.IsVisible = home && _clockPanel.IsVisible && !_home.IsHidden(HomeLayout.Today);
         _liveSection.IsVisible = home;

@@ -17,6 +17,10 @@ public sealed class LinuxClipboardPlatform : IClipboardPlatform
     const ulong SetSelectionOwnerNotifyMask = 1;
 
     CancellationTokenSource? _stop;
+    sealed record Copy(uint Sequence, nint Owner, nuint Time);
+    volatile Copy? _copy;
+    uint _serial;
+    public uint Sequence => _copy?.Sequence ?? 0;
 
     public event Action? Changed;
 
@@ -40,14 +44,17 @@ public sealed class LinuxClipboardPlatform : IClipboardPlatform
                 {
                     // XNextEvent alone could block past Stop. A cancellable wait releases the X connection even
                     // when the user never copies anything else. Each subscription owns exactly one connection.
-                    var e = new long[24];
                     while (!stop.Token.WaitHandle.WaitOne(120))
                     {
                         bool copied = false;
                         while (!stop.IsCancellationRequested && XPending(connection) > 0)
                         {
-                            XNextEvent(connection, e);
-                            if ((int)e[0] == eventBase) copied = true;
+                            XNextEvent(connection, out var e);
+                            if (e.Type == eventBase && e.SendEvent == 0 && e.Selection == clipboard && !stop.IsCancellationRequested)
+                            {
+                                _copy = new Copy(Interlocked.Increment(ref _serial), e.Owner, e.SelectionTimestamp);
+                                copied = true;
+                            }
                         }
                         if (copied && !stop.IsCancellationRequested) changed?.Invoke();
                     }
@@ -65,7 +72,44 @@ public sealed class LinuxClipboardPlatform : IClipboardPlatform
         finally { if (display != IntPtr.Zero) XCloseDisplay(display); }
     }
 
-    public void Stop() => Interlocked.Exchange(ref _stop, null)?.Cancel();
+    public void Stop()
+    {
+        Interlocked.Exchange(ref _stop, null)?.Cancel();
+        _copy = null;
+    }
+
+    public bool ClearPrivate(uint sequence)
+    {
+        var copy = _copy;
+        if (_stop == null || copy == null || sequence == 0 || copy.Sequence != sequence || copy.Time == 0 || copy.Owner == 0)
+            return false;
+        var display = XOpenDisplay(IntPtr.Zero);
+        if (display == IntPtr.Zero) return false;
+        try
+        {
+            var clipboard = XInternAtom(display, "CLIPBOARD", true);
+            if (clipboard == 0 || XGetSelectionOwner(display, clipboard) != copy.Owner || copy != _copy) return false;
+            // X11 rejects an old selection timestamp if a newer copy wins between these two calls.
+            XSetSelectionOwner(display, clipboard, 0, copy.Time);
+            return XGetSelectionOwner(display, clipboard) == 0;
+        }
+        finally { XCloseDisplay(display); }
+    }
+
+    [StructLayout(LayoutKind.Sequential, Size = 192)] // XEvent is a 24-long union.
+    struct SelectionEvent
+    {
+        public int Type;
+        public nuint Serial;
+        public int SendEvent;
+        public nint Display, Window;
+        public int Subtype;
+        public nint Owner, Selection;
+        public nuint Timestamp, SelectionTimestamp;
+    }
+
+    [DllImport(X11)] static extern nint XGetSelectionOwner(nint display, nint selection);
+    [DllImport(X11)] static extern int XSetSelectionOwner(nint display, nint selection, nint owner, nuint time);
 
     [DllImport(X11)] static extern int XPending(IntPtr display);
     [DllImport(X11)] static extern int XInitThreads();
@@ -74,7 +118,7 @@ public sealed class LinuxClipboardPlatform : IClipboardPlatform
     [DllImport(X11)] static extern IntPtr XInternAtom(IntPtr display, [MarshalAs(UnmanagedType.LPStr)] string name, bool onlyIfExists);
     [DllImport(X11)] static extern IntPtr XDefaultRootWindow(IntPtr display);
     [DllImport(X11)] static extern int XFlush(IntPtr display);
-    [DllImport(X11)] static extern int XNextEvent(IntPtr display, long[] e);
+    [DllImport(X11)] static extern int XNextEvent(IntPtr display, out SelectionEvent e);
     [DllImport(Xfixes)] static extern int XFixesQueryExtension(IntPtr display, out int eventBase, out int errorBase);
     [DllImport(Xfixes)] static extern void XFixesSelectSelectionInput(IntPtr display, IntPtr window, IntPtr selection, ulong mask);
 }

@@ -9,6 +9,10 @@ public interface IShellPlatform
 {
     /// <summary>The user's Downloads folder.</summary>
     string DownloadsFolder();
+    string? ScreenshotsFolder() => null;
+    string SystemDrive() => "/";
+    void OpenDrive(string root) { }
+    void OpenStorage() { }
 
     /// <summary>Shows a file selected in its folder.</summary>
     void Reveal(string path);

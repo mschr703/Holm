@@ -113,7 +113,7 @@ public sealed partial class NotchWindow
 
     void InitMotion()
     {
-        foreach (var view in new Control[] { _idleView, _compactView, _timerView, _volumeView, _downloadView, _peekView, _taskView, _expandedView })
+        foreach (var view in new Control[] { _idleView, _compactView, _timerView, _volumeView, _downloadView, _peekView, _taskView, _callView, _listeningView, _expandedView })
         {
             view.RenderTransform = new ScaleTransform(1, 1);
             // The open notch grows out of the closed one at the top; the small views pop from their middle.
@@ -136,7 +136,7 @@ public sealed partial class NotchWindow
         };
         _island.PointerEntered += (_, e) =>
         {
-            if (SelfTestFolder != null || _positionHeld || _settings.HideNotch) return; // hidden notch: only the shortcut opens it
+            if (SelfTestFolder != null || _picking || _positionHeld || _settings.HideNotch) return; // hidden notch: only the shortcut opens it
             _collapseDelay.Stop();
             // An enter without the pointer having moved isn't one: see CloseFromInside.
             if (_stayClosed && Point.Distance(e.GetPosition(this), _closedAt) > 3) _stayClosed = false;
@@ -161,6 +161,7 @@ public sealed partial class NotchWindow
         _island.PointerReleased += (_, e) =>
         {
             if (e.Handled || _positionHeld || e.InitialPressMouseButton != MouseButton.Left) return;
+            if (_hovered && Spring.Jelly) { Jiggle(); return; }
             if (_hovered || _taskVisible) return;
             _expandDelay.Stop();
             _stayClosed = false;

@@ -172,6 +172,16 @@ public sealed partial class NotchWindow
         _compactView.Children.Add(eq);
         _eqPanel = eq;
         _compactView.Children.Add(_compactTimer);
+        _compactView.Children.Remove(_eqPanel);
+        _compactView.Children.Remove(_compactTimer);
+        var compactRight = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center };
+        _eqPanel.HorizontalAlignment = HorizontalAlignment.Left;
+        _compactTimer.HorizontalAlignment = HorizontalAlignment.Left;
+        compactRight.Children.Add(_verityCompact);
+        compactRight.Children.Add(_compactTimerCandle);
+        compactRight.Children.Add(_compactTimer);
+        compactRight.Children.Add(_eqPanel);
+        _compactView.Children.Add(compactRight);
         BuildTimer();
 
         _volumeTimer.Tick += (_, _) => { _volumeTimer.Stop(); _volumePeek = false; ApplyState(animate: true); };
@@ -187,9 +197,9 @@ public sealed partial class NotchWindow
             _islandContent.Children.Add(view);
         }
 
-        _live.Tick += (_, _) => { UpdateLive(); UpdateBigClock(); };
+        _live.Tick += (_, _) => { UpdateLive(); UpdateBigClock(); UpdateWinter(); };
         // ReadPower: a safety net for a missed battery event (Linux without UPower, a skipped Windows notification).
-        _minute.Tick += (_, _) => { UpdateClock(); ShowIdleStatus(); ReadPower(); ScheduleMinute(); };
+        _minute.Tick += (_, _) => { UpdateClock(); UpdateWinter(); ShowIdleStatus(); ShowVerity(); ReadPower(); ScheduleMinute(); };
     }
 
     void BuildExpanded()
@@ -255,6 +265,9 @@ public sealed partial class NotchWindow
         clockStack.Children.Add(_dateText);
         clockHeader.Children.Add(clockStack);
         BuildWeather(clockHeader);
+        BuildSky(clockStack);
+        clockStack.Children.Add(_winterCountdown);
+        clockStack.Children.Add(_winterVillage);
         _clockPanel.Children.Add(clockHeader);
         BuildClockView(clockStack);
 
@@ -377,15 +390,6 @@ public sealed partial class NotchWindow
         UpdateLive();
     }
 
-    void RefreshMediaColors(MediaInfo info)
-    {
-        IBrush accent = Look.Current.Wash ? new SolidColorBrush(info.Accent).ToImmutable() : Look.Accent;
-        foreach (var bar in _bars) bar.Fill = accent;
-        _progress.Fill = accent;
-        if (!Look.Current.Wash) _volSlider.Fill = accent;
-        _shuffleIcon.Foreground = info.Shuffle == true ? accent : Faint;
-        _repeatIcon.Foreground = info.Repeat is 1 or 2 ? accent : Faint;
-    }
     void UpdateLive()
     {
         if (_info is { } info && _progressRow.IsVisible && !_progress.IsDragging)
@@ -423,6 +427,7 @@ public sealed partial class NotchWindow
     /// <summary>The volume changed, by a key, another app or us: the open notch follows, the closed one shows it for a moment.</summary>
     void OnVolumeChanged(float level, bool muted)
     {
+        VerityHearsVolume(level, muted);
         if (_state == NotchState.Expanded && _volSlider.IsEffectivelyVisible) { ReadVolume(); return; }
 
         var fill = _info?.IsPlaying == true ? _progress.Fill : Look.Ink;

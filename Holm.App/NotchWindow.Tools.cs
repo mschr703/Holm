@@ -182,7 +182,7 @@ public sealed partial class NotchWindow
         Grid.SetColumn(_toolBarLayout, ownRow ? 0 : 1);
         Grid.SetColumnSpan(_toolBarLayout, ownRow ? 3 : 1);
         _toolBarLayout.HorizontalAlignment = ownRow ? HorizontalAlignment.Left : HorizontalAlignment.Right;
-        _toolBarLayout.Margin = ownRow ? new Thickness(-4, 10, 0, 0) : new Thickness(8, 0, 4, 0);
+        _toolBarLayout.Margin = ownRow ? new Thickness(-4, 10, 0, 0) : new Thickness(VerityHome ? VeritySeat : 8, 0, 4, 0);
     }
 
     /// <summary>The pages that take home's place.</summary>
@@ -267,6 +267,7 @@ public sealed partial class NotchWindow
 
     void ShowTool(Tool tool)
     {
+        CloseQuickActions();
         bool changed = tool != _tool;
         if (tool == Tool.None) EndTyping();
         _tool = tool;

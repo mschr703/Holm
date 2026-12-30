@@ -10,7 +10,11 @@ file sharing, update installer and other integrations. The desktop UI, platform
 services, settings, translations, automated checks and documentation have been
 adapted. Usage reporting now uses Codex app-server and Claude Code's status
 line, with a choice for each provider. Weather, synced lyrics, clipboard history
-and notification previews have separate opt-in controls.
+and notification previews have separate opt-in controls. This fork also
+adapts desktop utilities and effects from the parent revision. It adds optional
+approximate weather location, external usage reports, alert filters and a
+local authenticator for PingID tenants that permit external TOTP pairing.
+This project is independent of Ping Identity and the listed providers.
 
 Optional weather data from Open-Meteo (https://open-meteo.com/), with location
 data from GeoNames (https://www.geonames.org/). Weather values are rounded

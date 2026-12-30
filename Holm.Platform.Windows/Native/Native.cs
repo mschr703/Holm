@@ -93,6 +93,15 @@ internal static class Native
     static extern int SHGetKnownFolderPath(ref Guid id, uint flags, IntPtr token, out IntPtr path);
 
     /// <summary>The user's Downloads folder (wherever they moved it), or the usual place.</summary>
+    /// <summary>Where Windows saves screenshots (Win+Print Screen, and the Snipping Tool by default), or null.</summary>
+    public static string? ScreenshotsFolder()
+    {
+        var screenshots = new Guid("B7BEDE81-DF94-4682-A7D8-57A52620B86F");
+        int result = SHGetKnownFolderPath(ref screenshots, 0, IntPtr.Zero, out IntPtr path);
+        try { return result == 0 ? Marshal.PtrToStringUni(path) : null; }
+        finally { Marshal.FreeCoTaskMem(path); }
+    }
+
     public static string DownloadsFolder()
     {
         var downloads = new Guid("374DE290-123F-4565-9164-39C4925E467B");

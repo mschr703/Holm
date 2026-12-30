@@ -17,6 +17,13 @@ public sealed class LinuxPlatformServices : IPlatformServices
     public IClickAwayPlatform ClickAway { get; } = new LinuxClickAwayPlatform();
     public IForegroundPlatform Foreground { get; } = new LinuxForegroundPlatform();
     public ISoundPlatform Sound { get; } = new LinuxSoundPlatform();
+    public ISensorPlatform CreateSensors() => new LinuxSensorPlatform();
+    public IConnectivityPlatform Connectivity { get; } = new LinuxConnectivityPlatform();
+    public ICapsLockPlatform CapsLock { get; } = new LinuxCapsLockPlatform();
+    public ILocationPlatform Location { get; } = new LinuxLocationPlatform();
+    public IMediaKeysPlatform MediaKeys { get; } = new LinuxMediaKeysPlatform();
+    public IRemovableDrivesPlatform Drives { get; } = new LinuxRemovableDrivesPlatform();
+    public IScreenPlatform Screen { get; } = new LinuxScreenPlatform();
     public IClipboardPlatform Clipboard { get; } = new LinuxClipboardPlatform();
     public INotificationsPlatform Notifications { get; } = new LinuxNotificationsPlatform();
 }

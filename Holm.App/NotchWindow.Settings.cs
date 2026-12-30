@@ -88,6 +88,8 @@ public sealed partial class NotchWindow
                 Switch(L10n.T("Bluetooth devices"), BluetoothGlyph, L10n.T("Show battery levels and Bluetooth controls when the notch opens."), s => s.BluetoothBatteries, SetBluetooth),
             }),
         };
+        groups.AddRange(DesktopGroups());
+        groups.Add(WinterSettings());
         return groups;
     }
 
@@ -109,14 +111,20 @@ public sealed partial class NotchWindow
         string version = appAssembly.GetName().Version?.ToString(3) ?? "";
         _settingsWindow = new SettingsWindow(_platform, SettingsGroups(), version, () => _settings.Animations, page,
             new[] { new HubPage("extras", "\uE71D", L10n.T("Extras"), L10n.T("Each switch takes effect immediately."), BuildExtras),
+                new HubPage("network", "\uE701", L10n.T("Network"), L10n.T("Wi-Fi, Ethernet and speed test"), BuildNetworkPage),
+                new HubPage("alerts", NoticeGlyph, L10n.T("Alerts"), L10n.T("Rules for desktop notifications in Holm."), BuildAlertRules),
                 new HubPage("usage", "", L10n.T("AI usage"), L10n.T("Show your account limits in the notch."), BuildUsageSettings, Icon: AiUsageDial),
                 new HubPage(StartPage.Key, "\uE8A9", L10n.T("Start page"), L10n.T("Arrange sections and tools."), BuildStartPage),
                 new HubPage("language", "", L10n.T("Language"), L10n.T("The language Holm speaks."), LanguagePage, Top: true),
-                new HubPage("design", "", L10n.T("Design"), L10n.T("Theme and accent colour."), DesignPage) });
+                new HubPage("lock", "\uE72E", L10n.T("Settings lock"), L10n.T("Ask for a password when opening settings."), BuildLockPage),
+                new HubPage("ping", "\uE72E", "PingID", L10n.T("Optional local one-time codes."), BuildPingPage),
+                new HubPage("design", "", L10n.T("Design"), L10n.T("Theme and accent colour."), DesignPage) },
+            verifyPassword: _settings.SettingsLockHash is { Length: > 0 } hash ? password => SettingsLock.Verify(hash, password) : null);
         if ((Screens.Primary ?? (Screens.All.Count > 0 ? Screens.All[0] : null)) is { } screen)
             _settingsWindow.Height = Math.Min(740, screen.WorkingArea.Height / screen.Scaling - 24);
         _settingsWindow.Closed += (_, _) => { _settingsWindow = null; HandMemoryBackSoon(); };
         _settingsWindow.Show();
+        UpdateWinter();
         _settingsWindow.Activate();
     }
 
@@ -154,6 +162,12 @@ public sealed partial class NotchWindow
     void ApplyBounce()
     {
         Spring.Bounce = _settings.Bounce ? _settings.BounceLevel : 0;
+        Spring.Jelly = _settings.Jelly;
+        if (!Spring.Jelly)
+        {
+            _dragLean.Snap(0);
+            _dragSkew.AngleX = 0;
+        }
     }
 
     /// <summary>Customize › Bounce: Subtle, Normal or Lively, while Bouncy motion is on.</summary>

@@ -34,14 +34,16 @@ public sealed partial class NotchWindow
         panel.Children.Add(Description(L10n.T("Hover over a ring to see each limit and reset time. Dimmed values may be outdated.")));
         var refresh = HubTheme.Action(L10n.T("Refresh now"));
         refresh.HorizontalAlignment = HorizontalAlignment.Left;
-        refresh.Click += (_, _) => _ = RefreshAiUsageAsync(manual: true);
+        refresh.Click += (_, _) => { CheckUsageFeeds(force: true); _ = RefreshAiUsageAsync(manual: true); };
         panel.Children.Add(refresh);
+        var updateFeeds = AddFeedControls(panel);
 
         void Refresh()
         {
             Update(AiTool.Codex, codex, _settings.CodexUsage, _codexStatus);
             Update(AiTool.ClaudeCode, claude, _settings.ClaudeUsage, _claudeStatus);
             refresh.IsEnabled = _settings.AiUsage && !_aiReading;
+            updateFeeds();
         }
         void Update(AiTool tool, (Button Button, TextBlock Status) row, bool enabled, string? message)
         {

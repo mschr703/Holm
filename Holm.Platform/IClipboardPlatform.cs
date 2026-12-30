@@ -15,6 +15,8 @@ public interface IClipboardPlatform
 
     bool Start();
     uint Sequence => 0;
+    // Refuse the clear when the platform cannot check the current owner/sequence.
+    bool ClearPrivate(uint sequence) => false;
     void Stop();
 }
 

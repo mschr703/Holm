@@ -37,7 +37,7 @@ public sealed partial class NotchWindow
                     if (!on) StopLyrics();
                     break;
                 case Extra.Clipboard:
-                    if (on) StartClipboard(); else StopClipboard();
+                    SyncClipboard();
                     RefreshToolBar();
                     break;
                 case Extra.Notifications:
@@ -47,9 +47,7 @@ public sealed partial class NotchWindow
             ApplyState(animate: true);
         }
         ExtrasChanged?.Invoke();
-        if (!saved) _settingsWindow?.ShowDialog(L10n.T("Extras"),
-            on ? L10n.T("Could not save your choice. The previous setting is still active.")
-               : L10n.T("Off for this session. Could not save the setting for next time."), ("OK", () => { }));
+        if (!saved) UnsavedExtra(on);
     }
 
     HubView BuildExtras()
@@ -59,7 +57,7 @@ public sealed partial class NotchWindow
         var controls = new Dictionary<Extra, (Button Row, ToggleSwitch Switch, string Label, TextBlock Status)>();
         var input = HubTheme.Field(L10n.T("Your city, for the weather"));
         var weather = Row(Extra.Weather, "\uE706", 0xFFDA8500, L10n.T("Weather"),
-            L10n.T("Open-Meteo receives your city search and the selected city’s coordinates. No device location."));
+            L10n.T("Open-Meteo receives your city search and the coordinates used for the forecast."));
         var picker = new StackPanel { Spacing = 7, Margin = new Thickness(0, 0, 0, 4) };
         var inputRow = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto,Auto") };
         input.Tag = "city";
@@ -75,15 +73,40 @@ public sealed partial class NotchWindow
         inputRow.Children.Add(input);
         AddButton(inputRow, search, 1);
         AddButton(inputRow, forget, 2);
-        picker.Children.Add(inputRow);
         var hint = Description("");
+        var choices = new StackPanel { Spacing = 4 };
+        var automatic = OptionRow("automatic-weather", L10n.T("Approximate location"),
+            L10n.T("Ask the system when refreshing the forecast. Only coordinates rounded to 0.1° go to Open-Meteo. Your manual city stays saved."),
+            () => _settings.WeatherAutoLocation, on =>
+            {
+                if (!_settings.Weather) return;
+                bool saved = _settings.ChangeSwitch(_settings.WeatherAutoLocation, on, v => _settings.WeatherAutoLocation = v);
+                if (saved || !on) { ResetSearch(); input.Text = ""; RefreshWeather(); }
+                if (!saved) UnsavedExtra(on);
+            });
+        picker.Children.Add(automatic);
+        var locationActions = new WrapPanel { Orientation = Orientation.Horizontal };
+        var reload = HubTheme.Action(L10n.T("Refresh weather"));
+        reload.Tag = "refresh-weather";
+        reload.Margin = new Thickness(0, 0, 8, 0);
+        reload.Click += (_, _) => RefreshWeather();
+        locationActions.Children.Add(reload);
+        var howTo = Description(L10n.T("Allow location for desktop apps in Windows Settings → Privacy & security → Location."));
+        howTo.Margin = new Thickness(0, 5, 0, 0);
+        picker.Children.Add(howTo);
+        picker.Children.Add(locationActions);
+        picker.Children.Add(inputRow);
         hint.IsVisible = false;
         picker.Children.Add(hint);
-        var choices = new StackPanel { Spacing = 4 };
         picker.Children.Add(choices);
         weather.Children.Add(picker);
-        Row(Extra.Lyrics, "\uEC4F", 0xFFCE4662, L10n.T("Lyrics"),
+        var lyrics = Row(Extra.Lyrics, "\uEC4F", 0xFFCE4662, L10n.T("Lyrics"),
             L10n.T("Show synced lyrics in the open player. LRCLIB receives the title, artist, album and duration."));
+        var track = Description("");
+        track.MaxLines = 2;
+        track.TextTrimming = TextTrimming.CharacterEllipsis;
+        track.Tag = "now-playing";
+        lyrics.Children.Add(track);
         Row(Extra.Clipboard, ClipboardGlyph, 0xFF238672, L10n.T("Clipboard history"),
             L10n.T("Keep the last 20 texts and images in memory. Private markers are respected. Unmarked secrets may appear. Switching off clears the list."));
         var notices = Row(Extra.Notifications, NoticeGlyph, 0xFF497AC8, L10n.T("Notifications"),
@@ -127,7 +150,7 @@ public sealed partial class NotchWindow
         async Task SearchAsync()
         {
             var query = (input.Text ?? "").Trim();
-            if (!_settings.Weather || query.Length < 2 || active != null) return;
+            if (!_settings.Weather || _settings.WeatherAutoLocation || query.Length < 2 || active != null) return;
             ResetSearch();
             using var request = active = new CancellationTokenSource();
             search.IsEnabled = false;
@@ -171,7 +194,18 @@ public sealed partial class NotchWindow
         void Refresh()
         {
             picker.IsVisible = _settings.Weather || _settings.WeatherCity != null;
-            input.IsVisible = search.IsVisible = _settings.Weather;
+            automatic.IsVisible = _settings.Weather;
+            locationActions.IsVisible = _settings.Weather && (_settings.WeatherAutoLocation || _settings.WeatherCity is { IsValid: true });
+            howTo.IsVisible = _weatherLocationMissing && OperatingSystem.IsWindows();
+            reload.IsEnabled = _weatherRequest == null;
+            track.IsVisible = _settings.MediaControls;
+            track.Text = !_settings.MediaControls ? null :
+                _info is { } song && !string.IsNullOrWhiteSpace(song.Title)
+                    ? (song.IsPlaying ? L10n.T("Playing") : L10n.T("Paused")) + " · " + song.Title
+                        + (string.IsNullOrWhiteSpace(song.Artist) ? "" : " · " + song.Artist)
+                    : L10n.T("Waiting for your player to share a title.");
+            inputRow.IsVisible = !_settings.WeatherAutoLocation || !_settings.Weather;
+            input.IsVisible = search.IsVisible = _settings.Weather && !_settings.WeatherAutoLocation;
             savedCity.Text = !_settings.Weather ? _settings.WeatherCity?.Label : null;
             savedCity.IsVisible = !_settings.Weather && _settings.WeatherCity != null;
             if (!_settings.Weather) { ResetSearch(); input.Text = ""; }
@@ -184,6 +218,7 @@ public sealed partial class NotchWindow
                 AutomationProperties.SetName(entry.Row, entry.Label + " · " + (on ? L10n.T("On") : L10n.T("Off")));
                 string? detail = !on ? null : key switch
                 {
+                    Extra.Weather when _settings.WeatherAutoLocation => _weatherStatus,
                     Extra.Weather when _settings.WeatherCity is { IsValid: true } city =>
                         city.Label + (_weatherStatus == null ? "" : " · " + _weatherStatus),
                     Extra.Lyrics when !_settings.MediaControls => L10n.T("Enable media controls on the Start page to see lyrics."),
@@ -248,7 +283,7 @@ public sealed partial class NotchWindow
             row.Click += (_, _) =>
             {
                 SetExtra(key, !_settings.Enabled(key));
-                if (key == Extra.Weather && _settings.Weather && _settings.WeatherCity == null) input.Focus();
+                if (key == Extra.Weather && _settings.Weather && !_settings.WeatherAutoLocation && _settings.WeatherCity == null) input.Focus();
             };
             column.Children.Add(row);
             controls.Add(key, (row, toggle, label, status));

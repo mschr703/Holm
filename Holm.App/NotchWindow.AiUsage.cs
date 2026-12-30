@@ -144,8 +144,9 @@ public sealed partial class NotchWindow
         }
         _usageLifetime = new CancellationTokenSource();
         _aiTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(30) };
-        _aiTimer.Tick += (_, _) => _ = RefreshAiUsageAsync();
+        _aiTimer.Tick += (_, _) => { CheckUsageFeeds(); _ = RefreshAiUsageAsync(); };
         _aiTimer.Start();
+        CheckUsageFeeds();
         _ = RefreshAiUsageAsync();
     }
 
@@ -156,6 +157,7 @@ public sealed partial class NotchWindow
         _usageLifetime?.Cancel();
         _usageLifetime?.Dispose();
         _usageLifetime = null;
+        StopUsageFeeds();
         _aiReading = false;
         _aiUsage = Array.Empty<AiUsageSnapshot>();
         if (!_settings.CodexUsage) { _codexReport = null; _codexStatus = null; _nextCodexRead = default; }
@@ -356,9 +358,10 @@ public sealed partial class NotchWindow
         page.Children.Add(new TextBlock { Text = L10n.T("AI usage"), FontSize = 11, Foreground = HubTheme.Dim });
         if (_settings.ClaudeUsage && _claudeStatus != null) page.Children.Add(Note("Claude Code · " + _claudeStatus));
         if (_settings.CodexUsage && _codexStatus != null) page.Children.Add(Note("Codex · " + _codexStatus));
-        if (usage.Count == 0 && _codexStatus == null && _claudeStatus == null)
+        if (usage.Count == 0 && _codexStatus == null && _claudeStatus == null && _settings.AdditionalUsage.Count == 0)
             page.Children.Add(Note(L10n.T("Checking limits…")));
         foreach (var provider in usage) page.Children.Add(AiSection(provider, nowUtc));
+        AddUsageFeeds(page, nowUtc);
         return page;
     }
 
@@ -389,7 +392,7 @@ public sealed partial class NotchWindow
         return section;
     }
 
-    static Control LimitBar(AiUsageLimit limit, bool stale, DateTime nowUtc)
+    static Control LimitBar(AiUsageLimit limit, bool stale, DateTime nowUtc, string? caption = null)
     {
         double percent = Math.Clamp(limit.UsedPercent, 0, 100);
         var top = new DockPanel();
@@ -412,7 +415,7 @@ public sealed partial class NotchWindow
         top.Children.Add(amount);
         top.Children.Add(new TextBlock
         {
-            Text = WindowName(limit.WindowMinutes), FontSize = 11, TextTrimming = TextTrimming.CharacterEllipsis,
+            Text = caption ?? WindowName(limit.WindowMinutes), FontSize = 11, TextTrimming = TextTrimming.CharacterEllipsis,
             VerticalAlignment = VerticalAlignment.Center,
         });
         var fill = new Border

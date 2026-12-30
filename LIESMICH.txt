@@ -12,15 +12,23 @@ Fahr oben in der Bildschirmmitte über die Notch. Über das Zahnrad oder einen
 Rechtsklick kommst du in die Einstellungen. Die Sprache kannst du unter
 „Language“ auf Deutsch stellen.
 
-Vier optionale Extras
+Musik und Wetter
+
+Aktiviere auf der Startseite die Mediensteuerung und starte einen Titel im
+Player. Die Notch folgt der aktiven Windows-Mediensitzung bzw. unter Linux
+MPRIS. „Extras“ zeigt auch bei pausierter Wiedergabe den gemeldeten Titel.
+Cover, Interpret und Zeitachse hängen vom Player ab. In der App werden beim
+normalen Start keine Beispieldaten geladen.
 
 Öffne per Rechtsklick auf die Notch „Extras“. Jeder Schalter wirkt sofort.
-Beim ersten Start sind alle vier aus. Die KI-Nutzung bleibt davon unabhängig.
+In einem neuen Profil sind Wetter, Songtexte, Verlauf und Meldungen aus.
 
-• Wetter – Gib eine Stadt oder Postleitzahl ein und wähle einen Treffer aus.
-  Open-Meteo erhält deine Suche und die Koordinaten der gewählten Stadt.
-  Die App ortet dein Gerät nicht. Sie merkt sich den Ort auch nach dem
-  Ausschalten. Mit „Ort löschen“ entfernst du ihn.
+• Wetter – Wähle eine Stadt oder aktiviere „Ungefährer Standort“. Holm fragt
+  dann alle 30 Minuten Windows oder GeoClue nach der Position. Für die
+  Vorhersage gehen auf 0,1° gerundete Koordinaten an Open-Meteo. Holm speichert
+  den automatischen Standort nicht. Fehlt die Freigabe, prüfe die Standorteinstellungen und wähle „Wetter aktualisieren“. Für die manuelle Suche
+  bekommt Open-Meteo deine Eingabe und danach die Koordinaten des gewählten
+  Ortes. Diesen Ort merkt sich Holm bis zum Klick auf „Ort löschen“.
   Wetterdaten von Open-Meteo (https://open-meteo.com/), Ortsdaten von GeoNames.
 
 • Songtexte – Aktiviere auch die Mediensteuerung unter „Startseite“.
@@ -37,8 +45,58 @@ Beim ersten Start sind alle vier aus. Die KI-Nutzung bleibt davon unabhängig.
   der Desktop den Zugriff auf neue Meldungen über D-Bus zulassen. Klicke
   auf die neue Meldung in der aufgeklappten Notch, um ihren Text zu lesen.
 
-Das Ausschalten löscht den jeweiligen Verlauf in Holm. Die Zwischenablage,
-Berechtigungen und Meldungen des Betriebssystems bleiben unverändert.
+Der jeweilige Verlauf in Holm verschwindet beim Ausschalten. Unter
+„Meldungen“ findest du die Anzahl ungelesener Meldungen, Ruhezeit,
+Ausnahmen und ausgeblendete Apps. Das betrifft nur die Ansichten in Holm.
+
+Werkzeuge und Desktop
+
+• Unter „Werkzeuge“ schaltest du Farbpipette, Screenshot-Vorschau, lokale
+  Texterkennung, Websuche und KI-Schnellstart getrennt ein. „Farbe“ kopiert
+  den HEX-Wert des angeklickten Pixels. Esc bricht ab. Für die Vorschau
+  muss der Screenshot-Ordner bereits existieren. „Bildtext“ öffnet eine
+  gewählte PNG-Datei für Windows-OCR oder Tesseract unter Linux.
+• Suche und KI-Seiten öffnen sich im Standardbrowser. Erst die Eingabetaste
+  übermittelt eine Suche. Eine Browser-Erweiterung brauchst du dafür nicht.
+• Unter „System“ findest du VPN- und Verbindungsstatus, USB-Laufwerke,
+  Speicherplatzwarnungen, Feststelltaste und die Übernahme der Lautstärke-
+  und Medientasten. Sichere offene Dateien, bevor du ein Laufwerk auswirfst.
+• „Netzwerk“ zeigt Verbindungsdaten. Erst ein Klick startet den Geschwindigkeitstest
+  über Cloudflare. Er kann mehrere Hundert MB Daten verbrauchen.
+• „Effekte“ enthält Himmelsfarben, elastische Animationen und Verity.
+  Himmelsfarben siehst du in Designs mit Farbverlauf ohne aktiven Player.
+  Unter „Winter“ stellst du die einzelnen Teile der Winterszene ein.
+
+Privatsphäre
+
+Holm erkennt Anrufe näherungsweise an der Mikrofonnutzung bekannter Apps.
+Die Zeit beginnt mit dieser Nutzung. Stumm schaltet das Systemmikrofon für
+alle Apps. Die Musikpause, die Anzeige von Mikrofon und Kamera sowie der
+Hinweis auf eine laufende Handy-Aufnahme haben eigene Schalter. Zum Diktieren
+brauchst du die separat eingerichtete App Handy und deren Tastenkürzel.
+
+„Geschützte Kopien löschen“ arbeitet unabhängig vom Verlauf. Nach 30 Sekunden
+löscht Holm einen von der Quell-App als privat markierten Eintrag aus der
+Zwischenablage, solange er unverändert ist. Unmarkierte Inhalte bleiben.
+
+Die Einstellungssperre schützt das Öffnen des Fensters. Einstellungen und
+Notizen sind weiterhin als lokale Dateien lesbar. Die Verfügbarkeit der
+Desktop- und Sensorfunktionen hängt vom Betriebssystem ab. Einige Linux-
+Funktionen benötigen X11 und sind unter Wayland nur eingeschränkt nutzbar.
+
+PingID
+
+Aktiviere die Funktion nur, wenn deine Organisation bei der Einrichtung in
+PingID „Authenticator App“ anbietet. Wähle dort diese Methode. Öffne in Holm
+„PingID“ und gib den zugehörigen Einrichtungsschlüssel ein oder wähle ein
+PNG des QR-Codes. Sichere den lokalen Schlüssel mit einer eigenen Passphrase
+(mindestens 12 Zeichen). Bestätige den angezeigten Code in PingID. Bewahre
+eine weitere Anmeldemethode auf. Behandle das PNG wie ein Passwort.
+
+Für eine Anmeldung öffnest du „PingID“ in der Notch. Nach dem Entsperren
+siehst du den Code bis zu 30 Sekunden. Push-Freigaben bleiben in PingID.
+Ausschalten behält den verschlüsselten Schlüssel. Das Entfernen in Holm
+löscht ihn nur auf diesem Gerät. Die Registrierung in PingID bleibt bestehen.
 
 Codex und Claude Code
 
@@ -63,6 +121,17 @@ Der Ring zeigt den verbrauchten Anteil des ersten noch gültigen Zeitfensters.
 Wenn beide Anbieter Daten liefern, steht Claude Code links und Codex rechts.
 Fahr über einen Ring, um die einzelnen Limits und Reset-Zeiten zu sehen.
 Abgeblendete Werte können veraltet sein. Werte verschwinden nach dem Reset.
+
+Weitere Anbieter
+
+Unter „KI-Nutzung“ kannst du zusätzliche Berichte einzeln aktivieren.
+Für Antigravity (agy ab 1.5.22) und persönliche Copilot-Konten (gh) kann
+Holm die installierte CLI alle fünf Minuten abfragen. Du kannst stattdessen
+eine Datei wählen. Für Gemini CLI brauchst du einen JSON-Bericht mit
+stats.models oder Kontingenten, für Pi eine JSON-Sitzungsstatistik, für
+Cursor den CSV-Export der Verbrauchsseite. Gewählte Berichte lädt Holm etwa
+alle 30 Sekunden neu. Token, Kosten und Kontextanteil sind eigene Messwerte.
+Ein Prozentwert für ein Limit erscheint nur bei vorliegenden Kontingentdaten.
 
 So trennst du die Verbindungen
 

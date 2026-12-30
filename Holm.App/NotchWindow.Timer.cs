@@ -48,14 +48,29 @@ public sealed partial class NotchWindow
         HorizontalAlignment = HorizontalAlignment.Left,
     };
 
+    readonly WinterCandle _timerCandle = Candle(), _timerRowCandle = Candle(), _compactTimerCandle = Candle();
+    static WinterCandle Candle() => new()
+    {
+        Width = 14, Height = 16, HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Center,
+        IsVisible = false, IsHitTestVisible = false,
+    };
+
+    void RefreshTimerCandle()
+    {
+        bool show = _timer != null && _shownWinter.HasFlag(WinterFeature.TimerCandle);
+        _timerCandle.IsVisible = _timerRowCandle.IsVisible = _compactTimerCandle.IsVisible = show;
+        _timerGlyph.IsVisible = _timerRowGlyph.IsVisible = !show;
+    }
     void BuildTimer()
     {
         _timerTick.Tick += (_, _) => OnTimerTick();
 
         _timerView.Children.Add(_timerGlyph);
+        _timerView.Children.Add(_timerCandle);
         _timerView.Children.Add(_timerText);
 
         _timerRow.Children.Add(_timerRowGlyph);
+        _timerRow.Children.Add(_timerRowCandle);
         var texts = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(10, 0, 10, 0), VerticalAlignment = VerticalAlignment.Center };
         texts.Children.Add(_timerRowText);
         texts.Children.Add(_timerRowLength);
@@ -176,6 +191,7 @@ public sealed partial class NotchWindow
     {
         var timer = _timer;
         bool shown = timer != null;
+        RefreshTimerCandle();
         if (_compactTimer.IsVisible != shown)
         {
             _compactTimer.IsVisible = shown;

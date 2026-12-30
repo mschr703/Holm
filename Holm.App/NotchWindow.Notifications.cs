@@ -29,6 +29,27 @@ public sealed partial class NotchWindow
     };
     NotchButton _noticeToggle = null!;
     bool _noticeDetails, _noticePeek;
+    int _unread;
+    readonly TextBlock _badgeText = new()
+    {
+        FontSize = 11, FontWeight = FontWeight.Bold, Foreground = Look.OnAccent,
+        VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Center,
+    };
+    readonly Border _noticeBadge = new()
+    {
+        Background = Look.Accent, Height = 18, MinWidth = 18, Margin = new Thickness(0, 0, 10, 0),
+        Padding = new Thickness(4, 0), CornerRadius = new CornerRadius(9), IsVisible = false,
+        VerticalAlignment = VerticalAlignment.Center, IsHitTestVisible = false,
+    };
+
+    bool BadgeDue => _settings.Notifications && _settings.ClosedNotchMessages && _unread > 0;
+    double PlaceUnreadBadge(NotchState target, bool mini)
+    {
+        bool show = BadgeDue && !mini && target is NotchState.Idle or NotchState.Media or NotchState.Timer or NotchState.Call;
+        _noticeBadge.IsVisible = show;
+        _badgeText.Text = show ? _unread.ToString() : "";
+        return show ? _unread >= 10 ? 35 : 28 : 0;
+    }
 
     void StartNotifications(bool ask)
     {
@@ -74,6 +95,10 @@ public sealed partial class NotchWindow
 
     void BuildNotifications()
     {
+        _noticeBadge.Child = _badgeText;
+        _islandContent.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Auto));
+        Grid.SetColumn(_noticeBadge, 2);
+        _islandContent.Children.Add(_noticeBadge);
         var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto") };
         var line = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*") };
         line.Children.Add(new TextBlock
@@ -103,6 +128,7 @@ public sealed partial class NotchWindow
     {
         HoldOpenAfterUiRebuild();
         _noticeDetails = !_noticeDetails;
+        if (_noticeDetails) _unread = 0;
         RenderNotices();
     }
     NotchButton NoticeAction(string glyph, string tip, Action run)
@@ -120,11 +146,14 @@ public sealed partial class NotchWindow
     void AddNotice(SystemNotification notice)
     {
         if (!_settings.Notifications || _notificationAccess != NotificationAccess.Allowed) return;
+        var mode = NotificationRules.Decide(_settings, DateTime.Now, NoticeName(notice), notice.Title);
+        if (mode == NotificationMode.Skip) return;
         _notices.Insert(0, notice);
+        if (!_noticeDetails && _settings.ClosedNotchMessages) _unread = Math.Min(20, _unread + 1);
         if (_notices.Count > 20) _notices.RemoveAt(20);
         RenderNotices();
         // Keep message content behind a deliberate click. Never expose the title or body in a pop-out.
-        if (!_taskVisible && !_menuOpen && _settingsWindow == null)
+        if (mode == NotificationMode.Announce && !_taskVisible && !_menuOpen && _settingsWindow == null)
             ShowPeek(NoticeGlyph, NoticeName(notice), _notices.Count.ToString(), Dim, notification: true);
     }
 
@@ -135,13 +164,19 @@ public sealed partial class NotchWindow
     {
         _notices.Clear();
         _noticeDetails = false;
+        _unread = 0;
+        DismissNoticePeek();
+        RenderNotices();
+    }
+
+    void DismissNoticePeek()
+    {
         if (_noticePeek)
         {
             _peekTimer.Stop();
             _noticePeek = _peekActive = false;
             _peekText.Text = _peekValue.Text = "";
         }
-        RenderNotices();
     }
 
     void RenderNotices(bool resize = true)
@@ -165,7 +200,7 @@ public sealed partial class NotchWindow
         {
             foreach (var item in _notices)
             {
-                var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), Margin = new Thickness(10, 3) };
+                var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto,Auto"), Margin = new Thickness(10, 3) };
                 var text = new StackPanel { Spacing = 2 };
                 text.Children.Add(new TextBlock
                 {
@@ -183,7 +218,10 @@ public sealed partial class NotchWindow
                 });
                 grid.Children.Add(text);
                 var remove = NoticeAction("\uE711", L10n.T("Remove"), () => { _notices.Remove(item); RenderNotices(); });
-                Grid.SetColumn(remove, 1);
+                var mute = NoticeAction("\uE74F", L10n.T("Hide this app"), () => MuteNoticeApp(NoticeName(item)));
+                Grid.SetColumn(mute, 1);
+                grid.Children.Add(mute);
+                Grid.SetColumn(remove, 2);
                 grid.Children.Add(remove);
                 _noticeItems.Children.Add(grid);
             }

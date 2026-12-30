@@ -38,4 +38,17 @@ public sealed class WindowsShellPlatform : IShellPlatform
     }
 
     [DllImport("user32.dll")] static extern bool AllowSetForegroundWindow(int processId);
+
+    public string SystemDrive() => Path.GetPathRoot(Environment.SystemDirectory) ?? @"C:\";
+    /// <summary>Win+Print Screen and the Snipping Tool save there (the WPF app's folder).</summary>
+    public string? ScreenshotsFolder() => Native.ScreenshotsFolder();
+
+    public void OpenDrive(string root)
+    {
+        if (root.Length != 3 || !char.IsAsciiLetter(root[0]) || root[1..] != @":\") return;
+        Reveal(root);
+    }
+
+    public void OpenStorage() =>
+        Process.Start(new ProcessStartInfo("ms-settings:storagesense") { UseShellExecute = true })?.Dispose();
 }

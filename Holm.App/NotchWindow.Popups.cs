@@ -6,6 +6,7 @@ using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Threading;
 using Holm.App.Controls;
+using Holm.Platform;
 
 namespace Holm.App;
 
@@ -103,6 +104,9 @@ public sealed partial class NotchWindow
     void ShowTask(string icon, IBrush circle, string title, string subtitle,
                   (string Label, Action Act)? primary, (string Label, Action Act)? secondary)
     {
+        ResetPreview();
+        CloseQuickActions();
+        _usbShown = null;
         _taskIcon.Text = icon;
         _taskIconCircle.Background = circle;
         _taskIcon.Foreground = Look.InkOn(circle);
@@ -132,10 +136,60 @@ public sealed partial class NotchWindow
 
     void HideTask()
     {
+        ResetPreview();
         _taskHide.Stop();
         _primaryAction = _secondaryAction = null;
         if (!_taskVisible) return;
+        _usbShown = null;
         _taskVisible = false;
         ApplyState(animate: true);
+    }
+
+    // ───────────── volume and media keys ─────────────
+
+    IMediaKeysPlatform _mediaKeys = null!;
+
+    void InitMediaKeys(IPlatformServices platform) => _mediaKeys = platform.MediaKeys;
+
+    void StartMediaKeys()
+    {
+        _mediaKeys.Stop();
+        if (SelfTestFolder != null || !_opened || !_settings.NotchOnlyPopups) return;
+        if (_mediaKeys.IsSupported && _mediaKeys.Start(TakesMediaKey, key => Dispatcher.UIThread.Post(() => PressMediaKey(key)))) return;
+        _mediaKeys.Stop();
+        _settings.ChangeSwitch(true, false, v => _settings.NotchOnlyPopups = v);
+        _settingsWindow?.ShowDialog(L10n.T("Volume and media keys"),
+            L10n.T("These keys are unavailable or managed by the desktop."), ("OK", () => { }));
+    }
+
+    bool TakesMediaKey(MediaKey key)
+        => _opened && _settings.NotchOnlyPopups && !_hiddenForFullscreen && !HiddenByChoice && (key is MediaKey.VolumeMute or MediaKey.VolumeDown or MediaKey.VolumeUp || (_settings.MediaControls && _info != null));
+
+    void PressMediaKey(MediaKey key)
+    {
+        if (!TakesMediaKey(key)) return;
+        switch (key)
+        {
+            case MediaKey.VolumeMute:
+                _audio.ToggleMute();
+                ShowMediaKeyVolume();
+                break;
+            case MediaKey.VolumeUp or MediaKey.VolumeDown when _audio.TryGetVolume(out float level, out bool muted):
+                if (muted) _audio.SetMute(false);
+                _audio.SetVolume(MediaKeysMath.Step(level, key == MediaKey.VolumeUp));
+                ShowMediaKeyVolume();
+                break;
+            case MediaKey.PlayPause: _media.PlayPause(); break;
+            case MediaKey.NextTrack: _media.Next(); break;
+            case MediaKey.PreviousTrack: _media.Previous(); break;
+            case MediaKey.StopMedia: _media.Pause(); break;
+        }
+    }
+
+    void ShowMediaKeyVolume()
+    {
+        // The Windows audio backend filters out changes made by Holm itself.
+        if (!_hiddenForFullscreen && _audio.TryGetVolume(out float level, out bool muted))
+            OnVolumeChanged(level, muted);
     }
 }

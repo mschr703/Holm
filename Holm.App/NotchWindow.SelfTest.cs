@@ -367,6 +367,7 @@ public sealed partial class NotchWindow
         catch (Exception ex) { return ex.GetType().Name; }
     }
 
+    DateTime SelfTestClock => _selfTestWinterNow ?? new DateTime(2026, 11, 16, 9, 41, 0);
     void FreezeForPicture()
     {
         _minute.Stop();
@@ -376,7 +377,7 @@ public sealed partial class NotchWindow
         StopTween(_clockBig, "roll-fade");
         _clockBig.RenderTransform = null;
         _clockBig.Opacity = 1;
-        _dateText.Text = WinNotch.BigClock.FormatDate(new DateTime(2026, 11, 16));
+        _dateText.Text = WinNotch.BigClock.FormatDate(SelfTestClock);
         _volSlider.Value = 0.5;
         _volSlider.Opacity = 1;
         UpdateVolumeIcon(0.5, false);
@@ -460,5 +461,6 @@ public sealed partial class NotchWindow
         }
         _settingsWindow?.Close();
         await SnapshotExtrasAsync(folder);
+        await SnapshotDesktopAsync(folder);
     }
 }

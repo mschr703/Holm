@@ -48,6 +48,7 @@
     <!-- Exclude the framework's build statistics target. No usage report should run at build time. -->
     <PackageReference Include="Avalonia.BuildServices" Version="11.3.2" ExcludeAssets="all" PrivateAssets="all" />
     <PackageReference Include="Avalonia" Version="12.1.6" />
+    <PackageReference Include="ZXing.Net" Version="0.16.11" />
     <PackageReference Include="Avalonia.Desktop" Version="12.1.6" />
     <PackageReference Include="Avalonia.Themes.Fluent" Version="12.1.6" />
     <PackageReference Include="Avalonia.Fonts.Inter" Version="12.1.6" />

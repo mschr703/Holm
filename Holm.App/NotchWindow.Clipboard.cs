@@ -41,14 +41,33 @@ public sealed partial class NotchWindow
     bool _clipUnavailable;
     bool _capturingClip, _clipQueued;
 
+    readonly ClipboardWipe _wipe = new();
+    readonly DispatcherTimer _wipeTimer = new() { Interval = ClipboardWipe.After };
+    bool ClipNeeded => _settings.ClipboardHistory || _settings.ClearPasswords;
+
+    void DisarmWipe()
+    {
+        _wipeTimer.Stop();
+        _wipe.Disarm();
+    }
+
+    void SyncClipboard()
+    {
+        if (!_settings.ClearPasswords) DisarmWipe();
+        if (!ClipNeeded) { StopClipboard(); return; }
+        if (!_settings.ClipboardHistory) ClearClips();
+        StartClipboard();
+    }
+
     void StartClipboard()
     {
-        if (!_settings.ClipboardHistory || SelfTestFolder != null || _clipHandler != null) return;
+        if (!ClipNeeded || SelfTestFolder != null || _clipHandler != null) return;
         _clipUnavailable = false;
         Action? changed = null;
         changed = () => Dispatcher.UIThread.Post(() =>
         {
-            if (_clipHandler != changed || !_settings.ClipboardHistory || !_opened) return;
+            if (_clipHandler != changed || !ClipNeeded || !_opened) return;
+            DisarmWipe();
             _clipVersion++;
             _clipDelay.Stop();
             _clipDelay.Start();
@@ -62,6 +81,7 @@ public sealed partial class NotchWindow
 
     void StopClipboard()
     {
+        DisarmWipe();
         if (_clipHandler != null)
         {
             _clipboardPlatform.Changed -= _clipHandler;
@@ -74,6 +94,13 @@ public sealed partial class NotchWindow
 
     Control BuildClipboardPage()
     {
+        _wipeTimer.Tick += (_, _) =>
+        {
+            _wipeTimer.Stop();
+            uint stamp = _clipboardPlatform.Sequence;
+            if (!_wipe.TakeDue(stamp) || SelfTestFolder != null || !_opened || !_settings.ClearPasswords || _clipHandler == null) return;
+            _clipboardPlatform.ClearPrivate(stamp);
+        };
         _clipDelay.Tick += (_, _) => { _clipDelay.Stop(); _ = CaptureClipAsync(); };
         var header = new Grid { Margin = new Thickness(2, 0, 0, 6) };
         header.Children.Add(new TextBlock { Text = L10n.T("Clipboard"), FontSize = 11, Foreground = Dim, VerticalAlignment = VerticalAlignment.Center });
@@ -96,16 +123,27 @@ public sealed partial class NotchWindow
 
     async Task CaptureClipAsync()
     {
-        if (_clipHandler == null || !_settings.ClipboardHistory || Clipboard is not { } clipboard) return;
+        if (_clipHandler == null || !ClipNeeded || Clipboard is not { } clipboard) return;
         if (_capturingClip) { _clipQueued = true; return; }
         _capturingClip = true;
         int version = _clipVersion;
         uint sequence = _clipboardPlatform.Sequence;
-        bool Current() => _opened && version == _clipVersion && _settings.ClipboardHistory && sequence == _clipboardPlatform.Sequence;
+        bool Current() => _opened && version == _clipVersion && ClipNeeded && sequence == _clipboardPlatform.Sequence;
         try
         {
             using var data = await clipboard.TryGetDataAsync();
-            if (data != null) await CaptureTransferAsync(data, Current);
+            if (data == null || !Current()) return;
+            if (_settings.ClearPasswords && sequence != 0 &&
+                ClipboardFormats.Judge(data.Formats.Select(f => f.Identifier)) == ClipPrivacy.Private)
+            {
+                _wipe.Arm(sequence);
+                _wipeTimer.Stop();
+                _wipeTimer.Start();
+                return;
+            }
+            bool AllowHistory() => Current() && _settings.ClipboardHistory && !_pingPanel.IsVisible
+                && _settingsWindow is not { IsLocked: true } and not { Page: "lock" or "ping" };
+            if (AllowHistory()) await CaptureTransferAsync(data, AllowHistory);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException) { } // Clipboard changed owner, or format not supported.
         finally

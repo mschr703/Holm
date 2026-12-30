@@ -14,11 +14,12 @@ namespace Holm.App;
 
 public sealed partial class NotchWindow
 {
-    // A manually selected city is the only location input. No GPS, IP lookup or requests on each keystroke.
+    // Automatic coordinates live only for one forecast request. The manual fallback is kept separately.
     readonly DispatcherTimer _weatherTimer = new() { Interval = Weather.Every };
     CancellationTokenSource? _weatherRequest;
     WeatherNow? _weather;
     string? _weatherStatus;
+    bool _weatherLocationMissing;
     readonly StackPanel _idleWeather = new() { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Center, IsVisible = false };
     readonly Border _idleWeatherIcon = new() { VerticalAlignment = VerticalAlignment.Center };
     readonly TextBlock _idleWeatherText = new() { FontSize = 11, FontWeight = FontWeight.SemiBold, Foreground = Dim, Margin = new Thickness(4, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
@@ -86,33 +87,53 @@ public sealed partial class NotchWindow
         _weatherRequest = null;
         _weather = null;
         _weatherStatus = null;
+        _weatherLocationMissing = false;
         ShowWeather();
     }
 
     void RefreshWeather()
     {
         StopWeather();
-        if (!_settings.Weather || !_opened || _settings.WeatherCity is not { IsValid: true } city || SelfTestFolder != null) return;
+        if (!_settings.Weather || !_opened || SelfTestFolder != null) return;
+        if (!_settings.WeatherAutoLocation && _settings.WeatherCity is not { IsValid: true }) return;
         _weatherRequest = new CancellationTokenSource();
         _weatherStatus = L10n.T("Loading weather…");
         ShowWeather();
-        _ = LoadWeatherAsync(city, _weatherRequest);
+        _ = LoadWeatherAsync(_weatherRequest);
     }
 
-    async Task LoadWeatherAsync(WeatherPlace city, CancellationTokenSource request)
+    async Task LoadWeatherAsync(CancellationTokenSource request)
     {
         using (request)
         {
             WeatherNow? reading = null;
-            try { reading = await Weather.NowAsync(city.Latitude, city.Longitude, request.Token); }
+            bool automatic = _settings.WeatherAutoLocation;
+            bool missingLocation = automatic;
+            try
+            {
+                if (automatic)
+                {
+                    if (await _location.TryGetApproximateAsync(request.Token) is { } pos &&
+                        _weatherRequest == request && _settings.WeatherAutoLocation && _settings.Weather && _opened)
+                    {
+                        missingLocation = false;
+                        reading = await Weather.NowAsync(Math.Round(pos.Latitude, 1), Math.Round(pos.Longitude, 1), request.Token);
+                    }
+                }
+                else if (_settings.WeatherCity is { IsValid: true } city)
+                    reading = await Weather.NowAsync(city.Latitude, city.Longitude, request.Token);
+            }
             catch (Exception ex) when (ex is not OutOfMemoryException) { }
             if (_weatherRequest != request || request.IsCancellationRequested || !_settings.Weather || !_opened) return;
             _weatherRequest = null;
             _weather = reading;
-            _weatherStatus = reading == null ? L10n.T("Weather unavailable · will retry")
+            _weatherLocationMissing = missingLocation;
+            _weatherStatus = missingLocation ? L10n.T("Location unavailable. Turn off automatic location to select a city.")
+                : reading == null ? L10n.T("Weather unavailable · will retry")
                 : reading.Degrees + " · " + L10n.T(reading.Summary);
             _weatherTimer.Interval = reading == null ? TimeSpan.FromMinutes(5) : Weather.Every;
-            _weatherTimer.Start();
+            // A request denied by the system must not lead to a periodic permission prompt.
+            if (!missingLocation) _weatherTimer.Start();
             ShowWeather();
         }
     }
@@ -127,7 +148,7 @@ public sealed partial class NotchWindow
     void ShowWeather()
     {
         var weather = _settings.Weather ? _weather : null;
-        string city = _settings.WeatherCity?.Name ?? "";
+        string city = _settings.WeatherAutoLocation ? L10n.T("Approximate location") : _settings.WeatherCity?.Name ?? "";
         _idleWeather.IsVisible = _weatherLine.IsVisible = weather != null;
         _idleClock.IsVisible = weather == null;
         _weatherAdd.IsVisible = _settings.Weather && weather == null;

@@ -10,16 +10,26 @@ Download monitoring, Bluetooth scanning, the global shortcut, reactive equalizer
 
 ## Optional extras
 
-All four switches start off. Changing one leaves the others and both usage providers alone. If a preference cannot be saved, enabling fails. Disabling still stops the feature for the session and shows a warning.
+A fresh profile starts with these four switches off. You can enable each feature separately from the usage providers. If a preference cannot be saved, enabling fails. Disabling still stops the feature for the session and shows a warning.
 
-- **Weather** sends the submitted city or postal code and UI language to [Open-Meteo geocoding](https://open-meteo.com/en/docs/geocoding-api). Selecting a result saves its name, label and coordinates in local settings. The [forecast service](https://open-meteo.com/en/docs) receives coordinates rounded to four decimal places. Forecasts refresh every 30 minutes and retry after five minutes on failure. Turning weather off cancels requests and keeps the selected place. Use **Forget city** to erase the selection.
+- **Weather** sends the submitted city or postal code and UI language to [Open-Meteo geocoding](https://open-meteo.com/en/docs/geocoding-api). Selecting a result saves its name, label and coordinates in local settings. For a manual place, the [forecast service](https://open-meteo.com/en/docs) receives coordinates rounded to four decimal places. **Approximate location** asks Windows or GeoClue at refresh time and rounds the result to one decimal place before requesting a forecast. Holm does not save that position. Forecasts refresh every 30 minutes and retry after five minutes on service failure. If system location is unavailable, you can retry in Extras or switch back to a manually selected place. Turning weather off cancels requests and keeps the selected place. Use **Forget city** to erase the selection.
 - **Lyrics** can send track title, artist and, when available, album and duration to [LRCLIB](https://lrclib.net/docs) when you open the media player in the notch. Media controls must also be on. Synced text is held in memory for the current track. Switching off cancels the lookup and clears the text.
 - **Clipboard history** listens for new copies on Windows or via XFixes on X11. Holm keeps up to 20 text or image entries in memory, including up to 32 MiB of compressed image data. It skips recognized private formats. Unmarked passwords or other sensitive material can still appear. Clicking an entry puts it back on the system clipboard.
 - **Notifications** uses the Windows notification listener if permission is available. Windows returns a snapshot of current alerts, from which Holm keeps only new ones. Linux listens for desktop Notify calls if the session bus permits this. Up to 20 previews stay in memory. The notch shows an app name and count. Open the list to display titles and message text.
 
-Switching off clipboard history or notifications stops its listener and clears the corresponding in-app list. The operating system retains control of its own clipboard, history, alerts and access permissions. Clearing Holm's list does not change them.
+Disabling either history clears its in-app list. With **Clear protected copies** enabled separately, Holm still watches clipboard markers. It asks the OS to clear a recognized private copy after 30 seconds if the clipboard is unchanged. Clearing a list in Holm does not erase the OS history. Quiet hours, hidden app names and exception rules are saved locally. These filters apply to Holm alone.
 
 Weather and lyrics requests go directly over HTTPS. The service receives the network address of the connection. Turning a feature off cannot recall a request already sent. Holm does not send clipboard contents or notification previews to these services.
+
+## Desktop tools
+
+New tools are optional. Web requests disclose the connection's IP address to their destination.
+
+- **Color picker** takes a one-time screenshot when you start a pick. The overlay discards the frame when closed. On Linux the desktop portal or screenshot utility may create a file. **Screenshot preview** watches for new PNG files in the OS Screenshots directory. **Text recognition** runs Windows OCR or local Tesseract on a preview or a PNG you choose and can copy the recognized text. A saved QR or screenshot may contain secrets. Protect it separately.
+- **Network** displays local interface data and may display the Wi-Fi name when allowed. Starting the speed test contacts Cloudflare, can transfer hundreds of MB and may show your public IP. Connection, VPN, USB, free space and Caps Lock indicators use system information. A VPN indication is a best-effort system status. Eject a removable drive only after saving your work.
+- **Media keys** can take over supported volume and playback keys while enabled. **Privacy**, **calls** and **Handy** query OS reports of microphone use. Only the privacy switch requests camera status. App names and timing can be incomplete. Muting changes the system microphone for other apps too. Auto-pause can control the active media session. Dictation is handled by the separately installed Handy application.
+- **Search** opens the selected provider in your browser when you submit. **AI launcher** opens the selected website without attaching a query. Files on the shelf stay local.
+- **Settings lock** gates the settings UI. It does not encrypt the profile or replace operating system access controls. **PingID** is for [organizations allowing an external authenticator](https://docs.pingidentity.com/pingid/pingid_service_management/pid_configuring_authenticator_app_authentication_for_pid.html). Supply the new TOTP setup key or select a local QR PNG. No PingID push approvals or imports from an existing authenticator. The optional key is encrypted locally with AES-GCM using a separate passphrase derived with PBKDF2-SHA256. Treat the QR image and passphrase as sensitive. The first pairing display lasts up to one minute. After unlocking in the notch the code is visible for up to 30 seconds. Turning off hides it. Removing the local key does not unregister it with PingID. Keep an alternative sign-in method.
 
 ## Provider boundaries
 
@@ -27,6 +37,11 @@ Weather and lyrics requests go directly over HTTPS. The service receives the net
 | --- | --- | --- |
 | [Codex](Holm.Core/CodexUsage.cs) | The installed CLI’s stdio replies to initialization and `account/rateLimits/read` | Numeric quota windows in process memory |
 | [Claude Code](Holm.Core/ClaudeStatus.cs) | Status line JSON passed on stdin by Claude Code | Provider, usage percentages, window durations, report time and reset timestamps in `claude-usage.json` |
+| Antigravity | Local `agy usage --json` or a linked report | Quota summaries in memory |
+| GitHub Copilot | `gh api` for personal AI credit usage or a linked report | Credit summaries in memory |
+| Gemini CLI, Pi and Cursor | Explicitly linked JSON reports or Cursor CSV | Reported limits, context, token or cost summaries in memory |
+
+Holm keeps enabled provider IDs and selected report paths in settings. A linked file replaces that provider's CLI query. Use exported summaries only. For example, a JSON report can include `provider`, `reported_at`, `used_percent`, `resets_at` and `total_tokens`. Files refresh about every 30 seconds and CLI queries about every five minutes. Each CLI handles its own sign-in and may contact its service. Context usage and token counts differ from subscription quotas.
 
 Use a trusted installation of the CLI and keep your PATH under your control. Enabling Codex allows Holm Local to start that program. Codex may contact OpenAI and handles its own authentication. Holm Local does not request a session, send a prompt or open credential files, transcripts or chat databases.
 

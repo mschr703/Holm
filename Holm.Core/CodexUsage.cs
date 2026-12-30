@@ -16,10 +16,13 @@ internal static class CodexUsage
 {
     const int MaxReply = 256 * 1024;
 
-    internal static string? FindExecutable(string? path)
+    internal static string? FindExecutable(string? path) => FindTool(path, "codex");
+
+    internal static string? FindTool(string? path, string tool)
     {
+        if (tool is not ("codex" or "gh" or "agy")) return null;
         // Never consult the working directory, a relative PATH entry or a shell wrapper on Windows.
-        string name = OperatingSystem.IsWindows() ? "codex.exe" : "codex";
+        string name = OperatingSystem.IsWindows() ? tool + ".exe" : tool;
         foreach (string entry in (path ?? "").Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries))
         {
             try

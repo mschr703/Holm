@@ -107,6 +107,7 @@ public sealed partial class NotchWindow
     {
         OnDownloadGone(download);
         Diag.Log("Download finished");
+        CheckDiskSoon();
         string name = Path.GetFileName(file);
         // A card already showing keeps its place; a short note will do then.
         if (_taskVisible)

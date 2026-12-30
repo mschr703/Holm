@@ -16,6 +16,13 @@ public interface IPlatformServices
     IClickAwayPlatform ClickAway { get; }
     IForegroundPlatform Foreground { get; }
     ISoundPlatform Sound { get; }
+    ISensorPlatform CreateSensors();
+    IConnectivityPlatform Connectivity { get; }
+    ICapsLockPlatform CapsLock { get; }
+    ILocationPlatform Location { get; }
+    IMediaKeysPlatform MediaKeys { get; }
+    IRemovableDrivesPlatform Drives { get; }
+    IScreenPlatform Screen { get; }
     IClipboardPlatform Clipboard { get; }
     INotificationsPlatform Notifications { get; }
 }
@@ -35,6 +42,13 @@ public sealed class NoPlatformServices : IPlatformServices
     public IClickAwayPlatform ClickAway { get; } = new NoClickAwayPlatform();
     public IForegroundPlatform Foreground { get; } = new NoForegroundPlatform();
     public ISoundPlatform Sound { get; } = new NoSoundPlatform();
+    public ISensorPlatform CreateSensors() => new NoSensorPlatform();
+    public IConnectivityPlatform Connectivity { get; } = new NoConnectivityPlatform();
+    public ICapsLockPlatform CapsLock { get; } = new NoCapsLockPlatform();
+    public ILocationPlatform Location { get; } = new NoLocationPlatform();
+    public IMediaKeysPlatform MediaKeys { get; } = new NoMediaKeysPlatform();
+    public IRemovableDrivesPlatform Drives { get; } = new NoRemovableDrivesPlatform();
+    public IScreenPlatform Screen { get; } = new NoScreenPlatform();
     public IClipboardPlatform Clipboard { get; } = new NoClipboardPlatform();
     public INotificationsPlatform Notifications { get; } = new NoNotificationsPlatform();
 }

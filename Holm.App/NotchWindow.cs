@@ -25,9 +25,10 @@ public sealed partial class NotchWindow : Window
     const double BaseWidth = 560;
     const double MaxEar = 10;
 
-    enum NotchState { Idle, Timer, Media, Download, Peek, Volume, Task, Expanded }
+    enum NotchState { Idle, Timer, Media, Download, Call, Listening, Peek, Volume, Task, Expanded }
 
     readonly INotchWindowPlatform _platform;
+    readonly ILocationPlatform _location;
     readonly MediaService _media;
     readonly IAudioPlatform _audio;
     readonly IAutostartPlatform _autostart;
@@ -52,6 +53,8 @@ public sealed partial class NotchWindow : Window
     SpringValue _rSpring = new(15, 0.15, 2.0);
     SpringValue _earSpring = new(MaxEar, 0.1, 1.5);
     SpringValue _scaleSpring = new(1, 0.0008, 0.015);
+    SpringValue _dragLean = new(0, 0.08, 0.5);
+    readonly SkewTransform _dragSkew = new();
     /// <summary>The notch's size preference (Customize › Collapsed / Expanded size), applied to everything in it.</summary>
     readonly ScaleTransform _notchScale = new(1, 1);
 
@@ -68,6 +71,7 @@ public sealed partial class NotchWindow : Window
     public NotchWindow(IPlatformServices platform)
     {
         _platform = platform.NotchWindow;
+        _location = platform.Location;
         _media = new MediaService(platform.Media);
         _audio = platform.Audio;
         _autostart = platform.Autostart;
@@ -76,12 +80,19 @@ public sealed partial class NotchWindow : Window
         InitDevices(platform);
         InitMixer(platform);
         InitDownloads(platform);
+        InitCapsLock(platform);
+        InitMediaKeys(platform);
+        InitDiskSpace();
+        InitConnectivity(platform);
+        InitColorPicker(platform);
+        InitScreenshots();
+        InitUsb(platform);
         _sound = platform.Sound;
         InitHotKey(platform);
         InitClickAway(platform);
         InitFullscreen(platform);
         AppSettings.ReadOnly = SelfTestFolder != null;
-        Spring.Bounce = _settings.Bounce ? _settings.BounceLevel : 0;
+        ApplyBounce();
 
         Title = "Holm Local";
         Width = BaseWidth;
@@ -106,8 +117,12 @@ public sealed partial class NotchWindow : Window
         BuildViews();
         BuildShelf();
         BuildToday();
+        InitVerity();
+        InitPrivacy(platform);
+        InitVpn();
+        BuildQuickActions();
         BuildNotifications();
-        _liveSection.Children.AddRange(new Control[] { _downloadRow, _timerRow });
+        _liveSection.Children.AddRange(new Control[] { _callRow, _privacyRows, _downloadRow, _usbRows, _timerRow });
         _shelfSection.Children.Add(_shelfRow);
         ApplyHomeLayout();
         _island.Child = _islandContent;
@@ -118,7 +133,7 @@ public sealed partial class NotchWindow : Window
         _root.HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Center;
         _root.VerticalAlignment = Avalonia.Layout.VerticalAlignment.Top;
         _root.RenderTransformOrigin = new RelativePoint(0.5, 0, RelativeUnit.Relative);
-        _root.RenderTransform = _notchScale;
+        _root.RenderTransform = new TransformGroup { Children = { _dragSkew, _notchScale } };
         Content = _root;
 
         InitMotion();
@@ -160,6 +175,14 @@ public sealed partial class NotchWindow : Window
         {
             if (_settings.Weather) RefreshWeather();
             StartClipboard();
+            StartScreenshots();
+            StartCapsLock();
+            StartMediaKeys();
+            StartDiskSpace();
+            StartConnectivity();
+            StartUsb();
+            SyncSensors();
+            if (_settings.Vpn) StartVpn();
             if (_settings.Notifications) StartNotifications(ask: false);
             _audio.Start();
             if (_settings.MediaControls) _ = _media.StartAsync();
@@ -172,6 +195,8 @@ public sealed partial class NotchWindow : Window
     {
         Program.WakeRunningInstance = null;
         _opened = false;
+        _picker?.Close();
+        LockPing();
         _animationTiming?.Dispose();
         _animationTiming = null;
         HideMixer();
@@ -186,9 +211,23 @@ public sealed partial class NotchWindow : Window
         _fade = null;
         _hotKey.Stop();
         _clickAway.Watch(false);
+        _diskHourly.Stop();
+        _diskSoon.Stop();
+        _callTick.Stop();
+        _outageGrace.Stop();
+        _vpnSettle.Stop();
+        if (_vpnWatching) System.Net.NetworkInformation.NetworkChange.NetworkAddressChanged -= OnAddressChanged;
+        _vpnWatching = false;
+        _connectivity.Stop();
+        _capsLock.Stop();
+        _mediaKeys.Stop();
+        _usbVersion++;
+        _drives.Stop();
+        SyncSensors();
         StopWeather();
         StopLyrics();
         StopClipboard();
+        StopScreenshots();
         StopNotifications();
         StopAiUsage();
         base.OnClosed(e);
@@ -237,7 +276,9 @@ public sealed partial class NotchWindow : Window
         // Music stopped: the covers and the equalizer pulled a lot into memory that idle doesn't need.
         if (_info?.IsPlaying == true && info?.IsPlaying != true && !_hovered) _trimTimer.Start();
         _info = info;
+        ExtrasChanged?.Invoke();
         RefreshMediaUi();
+        UpdateCallPause();
         ApplyState(animate: true);
     }
 
@@ -246,10 +287,13 @@ public sealed partial class NotchWindow : Window
     {
         animate &= _settings.Animations;
         WatchClicksAway();
+        if (_settings.NotchOnlyPopups) _mediaKeys?.Refresh();
         var target = _hovered ? NotchState.Expanded
                    : _taskVisible ? NotchState.Task
                    : _volumePeek ? NotchState.Volume
                    : _peekActive ? NotchState.Peek
+                   : _dictating ? NotchState.Listening
+                   : _call != null ? NotchState.Call
                    // A running download shows while nothing plays; over music only for a moment when it starts.
                    : _download != null && (_downloadPeek || !_settings.MediaControls || _info?.IsPlaying != true) ? NotchState.Download
                    : _settings.MediaControls && _info?.IsPlaying == true ? NotchState.Media // a running timer shows in place of the equalizer
@@ -257,20 +301,24 @@ public sealed partial class NotchWindow : Window
                    : NotchState.Idle;
 
         // Over a maximized browser the notch is the idle pill, so the tabs under it can be clicked.
-        bool browserMini = _browserInFront && !_hiddenForFullscreen
+        bool browserMini = _browserInFront && !_hiddenForFullscreen && SensorsInUse.Count == 0
                            && target is NotchState.Idle or NotchState.Media or NotchState.Timer;
         if (browserMini) target = NotchState.Idle;
         _expandedVolumeView.IsVisible = target == NotchState.Expanded && _state == NotchState.Expanded
                                         && _volumePeek && !_volSlider.IsEffectivelyVisible;
         // Minimize when idle: a small pill without shoulders while nothing is going on.
-        bool mini = browserMini || (target == NotchState.Idle && _settings.MiniIdle);
+        _privacyHost.IsVisible = target != NotchState.Expanded && SensorsInUse.Count > 0;
+        bool mini = browserMini || (target == NotchState.Idle && _settings.MiniIdle && SensorsInUse.Count == 0 && !BadgeDue);
         double w, h, r;
         if (target != NotchState.Expanded && _noticeDetails)
         {
             _noticeDetails = false;
             RenderNotices(resize: false);
         }
+        if (target != NotchState.Expanded && _pingPanel.IsVisible) LockPing();
         PrepareLyrics(target == NotchState.Expanded);
+        RefreshWinter(WinterNow, target);
+        ShowSky(target);
         switch (target)
         {
             case NotchState.Expanded:
@@ -293,9 +341,13 @@ public sealed partial class NotchWindow : Window
             case NotchState.Media:
                 (w, h, r) = (220, 32, 16);
                 break;
+            case NotchState.Call: case NotchState.Listening: (w, h, r) = (190, 32, 16); break;
             case NotchState.Timer: (w, h, r) = (170, 30, 15); break;
             default: (w, h, r) = mini ? (96, 6, 3) : (150, 30, 15); break;
         }
+        if (_privacyHost.IsVisible) w += _cameraDot.IsVisible && _microphoneDot.IsVisible ? 30 : 19;
+        w += VerityRoom(target, mini);
+        w += PlaceUnreadBadge(target, mini);
         w += PlaceAiWings(target, mini); // Codenotch's rings at the ends of the closed notch
 
         // Media apps report every few seconds; only animate when the shape really changes.
@@ -319,6 +371,8 @@ public sealed partial class NotchWindow : Window
                 Unfold();
             SetView(_idleView, target == NotchState.Idle && !mini, animate);
             SetView(_compactView, target == NotchState.Media, animate);
+            SetView(_callView, target == NotchState.Call, animate);
+            SetView(_listeningView, target == NotchState.Listening, animate);
             SetView(_timerView, target == NotchState.Timer, animate);
             SetView(_volumeView, target == NotchState.Volume, animate);
             SetView(_downloadView, target == NotchState.Download, animate);
@@ -348,6 +402,7 @@ public sealed partial class NotchWindow : Window
         UpdateBackdrop();
         UpdateEqualizer();
         UpdateLyricsTimerState();
+        ShowVerity();
     }
 
     /// <summary>Room for a shape this high at this scale, including the spring's overshoot.</summary>
@@ -378,6 +433,8 @@ public sealed partial class NotchWindow : Window
         _rSpring.Snap(r);
         _earSpring.Snap(ear);
         _scaleSpring.Snap(scale);
+        _dragLean.Snap(0);
+        _dragSkew.AngleX = 0;
         FitWindowWidth((w + 2 * MaxEar) * scale);
         ApplyShape(w, h, r, ear, scale);
         FitWindowHeight();
@@ -408,7 +465,7 @@ public sealed partial class NotchWindow : Window
         // While it moves, the mouse region covers both where the shape is and where it is going.
         UpdateHitRegion(Math.Max(w, _wSpring.Value), Math.Max(h, _hSpring.Value), Math.Max(scale, _scaleSpring.Value));
 
-        if (_wSpring.IsSettled && _hSpring.IsSettled && _rSpring.IsSettled && _earSpring.IsSettled && _scaleSpring.IsSettled)
+        if (_wSpring.IsSettled && _hSpring.IsSettled && _rSpring.IsSettled && _earSpring.IsSettled && _scaleSpring.IsSettled && _dragLean.IsSettled)
         {
             _motionRunning = false;
             ApplyShape(w, h, r, ear, scale);
@@ -465,6 +522,25 @@ public sealed partial class NotchWindow : Window
         UpdateEqualizer();
     }
 
+    /// <summary>Jelly's poke: the notch squashes wide and flat and wobbles back (springs pick up jelly's damping).</summary>
+    void Jiggle()
+    {
+        if (!_settings.Animations || _shapeW <= 0) return;
+        double needed = NeededWindowHeight(_shapeH * 1.35, _shapeScale * 1.15);
+        if (needed > Height) Height = needed;
+        _wSpring.Kick(500, 0.30, 0.58);
+        _hSpring.Kick(-300, 0.32, 0.58);
+        _scaleSpring.Kick(0.5, 0.30, 0.58);
+        UpdateHitRegion(_shapeW * 1.3, _shapeH * 1.35, _shapeScale * 1.15);
+        _shapeAnimating = true;
+        StartMotion();
+    }
+
+    void LeanWhileDragging(double offset)
+    {
+        _dragLean.Retarget(offset, 0.18, 0.65);
+        StartMotion();
+    }
     void StartMotion()
     {
         if (_motionRunning) return;
@@ -484,13 +560,23 @@ public sealed partial class NotchWindow : Window
                      & _hSpring.Step(dt)
                      & _rSpring.Step(dt)
                      & _earSpring.Step(dt)
-                     & _scaleSpring.Step(dt);
+                     & _scaleSpring.Step(dt)
+                     & _dragLean.Step(dt);
 
         double hMin = _mini && !_hoverBoost ? 1 : 12;
         double h = Math.Max(_shapeH < hMin ? 1 : hMin, _hSpring.Value);
         double scale = Math.Max(0.1, _scaleSpring.Value);
         double w = Math.Max(1, _wSpring.Value);
-        double frameWidth = w + 2 * MaxEar;
+        double skew = 0;
+        if (_dragLean.Value != 0 || _dragSkew.AngleX != 0)
+        {
+            double leanLimit = Math.Clamp((Width / scale - w) / 2 - MaxEar, 0, 18);
+            double lean = Math.Clamp(_dragLean.Value, -leanLimit, leanLimit);
+            skew = Math.Abs(lean);
+            h = Math.Max(Math.Min(h, hMin), h * (1 - Math.Min(Math.Abs(_dragLean.Value) / 225, 0.08)));
+            _dragSkew.AngleX = Math.Atan(lean / h) * 180 / Math.PI;
+        }
+        double frameWidth = w + 2 * (MaxEar + skew);
         scale = NotchPlacement.FitScale(scale, frameWidth, _screenWidth);
         EnsureFrameFits(frameWidth * scale, h * scale);
         // X11 can present another frame before the native window reaches its requested width.
