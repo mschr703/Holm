@@ -31,7 +31,9 @@ public sealed class LinuxMediaPlatform : IMediaPlatform
     readonly TimeProvider _time;
     readonly object _gate = new();
     readonly Dictionary<string, string> _identities = new();
+    readonly List<IDisposable> _watches = new();
     bool _started;
+    int _generation;
     string[]? _players;
     // The player last read, and what is needed to steer it and to fetch its cover.
     string? _chosen;
@@ -49,12 +51,29 @@ public sealed class LinuxMediaPlatform : IMediaPlatform
 
     public async Task StartAsync()
     {
-        if (_started) return;
-        _started = true;
+        int generation;
+        lock (_gate)
+        {
+            if (_started) return;
+            _started = true;
+            generation = ++_generation;
+        }
+
+        async Task WatchAsync(MatchRule rule, Action<SignalInfo> handler)
+        {
+            lock (_gate) if (generation != _generation) return;
+            var watch = await _bus.WatchAsync(rule, handler).ConfigureAwait(false);
+            if (watch == null) return;
+            lock (_gate)
+            {
+                if (generation == _generation) { _watches.Add(watch); return; }
+            }
+            watch.Dispose();
+        }
         // A player came or went.
         // Filtered here rather than by an arg0namespace rule: Tmds.DBus writes that key as "arg0Namespace", which
         // dbus-daemon rejects as invalid, and the whole watch was lost.
-        await _bus.WatchAsync(new MatchRule
+        await WatchAsync(new MatchRule
         {
             Type = MessageType.Signal, Sender = "org.freedesktop.DBus", Interface = "org.freedesktop.DBus", Member = "NameOwnerChanged",
         }, signal =>
@@ -64,26 +83,55 @@ public sealed class LinuxMediaPlatform : IMediaPlatform
             Changed?.Invoke(true);
         }).ConfigureAwait(false);
         // A player says something about itself changed (track, playing or paused, shuffle, ...).
-        await _bus.WatchAsync(new MatchRule
+        await WatchAsync(new MatchRule
         {
             Type = MessageType.Signal, Path = ObjectPath, Interface = "org.freedesktop.DBus.Properties", Member = "PropertiesChanged",
         }, signal => { if (signal.Arg0 == Player) Changed?.Invoke(true); }).ConfigureAwait(false);
         // A jump within the track. Rare enough to simply read the player again.
-        await _bus.WatchAsync(new MatchRule
+        await WatchAsync(new MatchRule
         {
             Type = MessageType.Signal, Path = ObjectPath, Interface = Player, Member = "Seeked",
         }, _ => Changed?.Invoke(true)).ConfigureAwait(false);
         Changed?.Invoke(true);
     }
 
+    public void Stop()
+    {
+        IDisposable[] watches;
+        lock (_gate)
+        {
+            _started = false;
+            _generation++;
+            watches = _watches.ToArray();
+            _watches.Clear();
+            _players = null;
+            _chosen = _coverUrl = null;
+            _cover = null;
+            _trackId = _artUrl = "";
+            _timeline = null;
+            _identities.Clear();
+        }
+        foreach (var watch in watches) watch.Dispose();
+    }
+
     public async Task<MediaState?> ReadAsync()
     {
         string[]? players;
-        lock (_gate) players = _players;
+        int generation;
+        lock (_gate)
+        {
+            if (!_started) return null;
+            generation = _generation;
+            players = _players;
+        }
         if (players == null)
         {
             players = await ListPlayersAsync().ConfigureAwait(false);
-            lock (_gate) _players = players;
+            lock (_gate)
+            {
+                if (generation != _generation) return null;
+                _players = players;
+            }
         }
 
         // What plays wins; among several, the one already shown. With nothing playing, the one shown stays, and
@@ -92,6 +140,7 @@ public sealed class LinuxMediaPlatform : IMediaPlatform
         int bestRank = 0;
         foreach (var name in players)
         {
+            lock (_gate) if (generation != _generation) return null;
             var props = await _bus.GetAllAsync(name, ObjectPath, Player).ConfigureAwait(false);
             if (props.Count == 0) continue;
             string status = Str(props, "PlaybackStatus");
@@ -101,6 +150,7 @@ public sealed class LinuxMediaPlatform : IMediaPlatform
             if (rank > bestRank) (best, bestRank) = ((name, props), rank);
         }
 
+        lock (_gate) if (generation != _generation) return null;
         if (best is not { } found)
         {
             lock (_gate) { _chosen = null; _timeline = null; _trackId = _artUrl = ""; }
@@ -137,6 +187,7 @@ public sealed class LinuxMediaPlatform : IMediaPlatform
 
         lock (_gate)
         {
+            if (generation != _generation) return null;
             _chosen = found.Name;
             _timeline = state.Timeline;
             _trackId = metadata.TryGetValue("mpris:trackid", out var id) ? Text(id) : "";
@@ -160,13 +211,19 @@ public sealed class LinuxMediaPlatform : IMediaPlatform
     internal async Task<byte[]?> ReadCoverAsync(string url)
     {
         if (url.Length == 0) return null;
+        int generation;
         lock (_gate)
         {
+            generation = _generation;
             if (url == _coverUrl && (_cover != null || _time.GetElapsedTime(_coverAttempt) < CoverRetryDelay))
                 return _cover;
         }
         byte[]? bytes = await LoadCoverAsync(url).ConfigureAwait(false);
-        lock (_gate) (_coverUrl, _cover, _coverAttempt) = (url, bytes, _time.GetTimestamp());
+        lock (_gate)
+        {
+            if (generation != _generation) return null;
+            (_coverUrl, _cover, _coverAttempt) = (url, bytes, _time.GetTimestamp());
+        }
         return bytes;
     }
 
@@ -250,6 +307,7 @@ public sealed class LinuxMediaPlatform : IMediaPlatform
         if (identity.Length == 0) identity = FallbackName(name);
         lock (_gate)
         {
+            if (!_started) return identity;
             if (_identities.Count > 32) _identities.Clear();
             _identities[name] = identity;
         }

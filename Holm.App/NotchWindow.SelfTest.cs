@@ -68,6 +68,7 @@ public sealed partial class NotchWindow
             CheckExpandedVolumeFeedback();
             await CheckWideSpringFrameAsync();
             CheckOpeningContentSteady();
+            CheckContentWidth();
             CheckReminderListScrolls();
             await SnapshotAiUsageAsync(folder);
             await SnapshotCalculatorAsync(folder);
@@ -181,6 +182,28 @@ public sealed partial class NotchWindow
             throw new InvalidOperationException(
                 $"The open notch's content moved sideways while opening: {string.Join(", ", centres.Distinct().Select(x => x.ToString("0.###")))}.");
         ApplyState(animate: false);
+    }
+
+    void CheckContentWidth()
+    {
+        double previous = _settings.ExpandedWidth;
+        try
+        {
+            foreach (double width in new[] { AppSettings.MinExpandedWidth, 460, 520, AppSettings.MaxExpandedWidth })
+            {
+                _settings.ExpandedWidth = width;
+                ApplyState(animate: false);
+                UpdateLayout();
+                if (Math.Abs(_expandedView.Bounds.Width - (width - 40)) > 1)
+                    throw new InvalidOperationException($"Expected 20 px insets at {width}, got {_expandedView.Bounds.Width} px of content.");
+            }
+        }
+        finally
+        {
+            _settings.ExpandedWidth = previous;
+            ApplyState(animate: false);
+            UpdateLayout();
+        }
     }
 
     async Task SnapshotCalculatorAsync(string folder)
@@ -368,7 +391,7 @@ public sealed partial class NotchWindow
     void Snapshot(string file)
     {
         const double scale = 2;
-        var size = new PixelSize((int)Math.Ceiling(BaseWidth * scale), (int)Math.Ceiling(NeededWindowHeight(_shapeH) * scale));
+        var size = new PixelSize((int)Math.Ceiling(Width * scale), (int)Math.Ceiling(NeededWindowHeight(_shapeH) * scale));
         using var bitmap = new RenderTargetBitmap(size, new Vector(96 * scale, 96 * scale));
         // The window, not the notch's canvas: a Canvas is 0 px high (it doesn't size to what it holds), and rendering
         // it alone gave empty pictures. The bitmap's size cuts the window to the notch.
@@ -383,6 +406,44 @@ public sealed partial class NotchWindow
         bitmap.Save(file, new PngBitmapEncoderOptions());
     }
 
+    void CheckProviderControls(SettingsWindow hub)
+    {
+        if (SelfTestFolder == null || !AppSettings.ReadOnly) throw new InvalidOperationException("Missing isolated profile.");
+        string file = Path.Combine(Diag.Folder, "test-claude.json");
+        const string fixture = "{\"theme\":\"sample\"}";
+        File.WriteAllText(file, fixture);
+
+        void Press(Func<Button, bool> match)
+        {
+            hub.UpdateLayout();
+            var button = hub.GetVisualDescendants().OfType<Button>().Single(match);
+            button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        }
+
+        void Provider(AiTool tool) => Press(b => Equals(b.Tag, tool));
+        void Dialog(string label) => Press(b => b.Tag is not AiTool && Equals(b.Content, L10n.T(label)));
+
+        Provider(AiTool.Codex);
+        Dialog("Cancel");
+        if (_settings.AiUsage) throw new InvalidOperationException("Cancel connected a provider.");
+        Provider(AiTool.Codex);
+        Dialog("Connect");
+        if (!_settings.CodexUsage || _settings.ClaudeUsage) throw new InvalidOperationException("Incorrect Codex selection.");
+        Provider(AiTool.ClaudeCode);
+        Dialog("Cancel");
+        if (File.ReadAllText(file) != fixture) throw new InvalidOperationException("Cancel changed Claude settings.");
+        Provider(AiTool.ClaudeCode);
+        Dialog("Connect");
+        if (!_settings.ClaudeUsage || !File.ReadAllText(file).Contains(ClaudeStatus.Switch))
+            throw new InvalidOperationException("The test status line was not configured.");
+        Provider(AiTool.Codex);
+        if (_settings.CodexUsage || !_settings.ClaudeUsage) throw new InvalidOperationException("Providers are not independent.");
+        Provider(AiTool.ClaudeCode);
+        Dialog("Disconnect");
+        if (_settings.AiUsage || File.ReadAllText(file) != fixture || _usageLifetime != null)
+            throw new InvalidOperationException("Disconnect failed to restore the initial state.");
+    }
+
     async Task SnapshotHubAsync(string folder)
     {
         foreach (var page in new[] { "general", "usage", "local", "start", "design", "language" })
@@ -394,6 +455,7 @@ public sealed partial class NotchWindow
             using var picture = new RenderTargetBitmap(new PixelSize((int)hub.Bounds.Width, (int)hub.Bounds.Height));
             picture.Render(hub);
             picture.Save(Path.Combine(folder, "settings-" + page + ".png"), new PngBitmapEncoderOptions());
+            if (page == "usage") CheckProviderControls(hub);
         }
         _settingsWindow?.Close();
     }

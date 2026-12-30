@@ -90,7 +90,7 @@ public sealed partial class NotchWindow
     // Expanded: hover
     readonly Grid _expandedView = new()
     {
-        Width = 480, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Top,
+        HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Top,
         Margin = new Thickness(0, 14, 0, 0),
         RowDefinitions = new RowDefinitions("Auto,Auto"),
     };
@@ -440,7 +440,7 @@ public sealed partial class NotchWindow
     }
 
     /// <summary>
-    /// The bars while music plays. With <see cref="WinNotch.AppSettings.ReactiveEqualizer"/> (the default) they follow the
+    /// The bars while music plays. With <see cref="WinNotch.AppSettings.ReactiveEqualizer"/> enabled they follow the
     /// sound that plays, read by the audio backend; otherwise, or while the sound can't be read, they bounce.
     /// This is the only continuous animation in the app, so it runs at a low frame rate, and only while the
     /// compact player shows and the shape rests.

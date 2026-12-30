@@ -1,3 +1,4 @@
+// Modified for Holm Local by mschr703 (2026).
 using System;
 using System.Runtime.InteropServices;
 using Holm.Platform;
@@ -12,20 +13,22 @@ public sealed class WindowsForegroundPlatform : IForegroundPlatform
 
     WinEventProc? _proc; // kept alive while the hook is in
 
-    public ForegroundWindow Read(int x, int y, int width, int height)
+    public ForegroundWindow Read(int x, int y, int width, int height, bool checkBrowser = false)
     {
         IntPtr foreground = Native.GetForegroundWindow();
         if (foreground == IntPtr.Zero) return default;
         // The shell's answer covers all monitors, so also check that the window is on ours.
         bool onOurs = MonitorFromWindow(foreground, 2 /* NEAREST */) == MonitorFromPoint(new Point { X = x + width / 2, Y = y + height / 2 }, 2);
         if (!onOurs) return default;
-        string name = Native.ProcessNameOf(foreground);
         // The shell keeps saying "fullscreen" while a game runs in the background after you tab out of it,
         // so it only counts when the window in front really covers our screen (and isn't the desktop).
         bool fullscreen = Native.SHQueryUserNotificationState(out int state) == 0 && state is 2 or 3 or 4
-            && !name.Equals("explorer", StringComparison.OrdinalIgnoreCase)
             && Native.GetWindowRect(foreground, out var r) && r.Left <= x && r.Top <= y && r.Right >= x + width && r.Bottom >= y + height;
-        return new ForegroundWindow(fullscreen, name, Native.IsZoomed(foreground));
+        bool maximized = Native.IsZoomed(foreground);
+        // Only identify an application for an enabled browser rule or to distinguish the desktop from a fullscreen app.
+        string name = fullscreen || (checkBrowser && maximized) ? Native.ProcessNameOf(foreground) : "";
+        if (name.Equals("explorer", StringComparison.OrdinalIgnoreCase)) fullscreen = false;
+        return new ForegroundWindow(fullscreen, checkBrowser ? name : "", maximized);
     }
 
     // Out of context, the events arrive through the message loop of the thread that set the hook: the UI thread.

@@ -62,7 +62,7 @@ internal static class ClaudeStatus
         if (executable.Length is < 1 or > 2) throw new ArgumentException("Expected an executable.");
         string Quote(string path)
         {
-            if (!Path.IsPathFullyQualified(path) || path.Any(c => !char.IsLetterOrDigit(c) && !" _-./\\:()[]+".Contains(c)))
+            if (!SecurityGuards.TryNormalizeRevealPath(path, out _) || path.Any(c => !char.IsLetterOrDigit(c) && !" _-./\\:()[]+".Contains(c)))
                 throw new ArgumentException("Unsupported characters in the app path.");
             path = OperatingSystem.IsWindows() ? path.Replace('\\', '/') : path;
             return "'" + path + "'";
@@ -82,7 +82,11 @@ internal static class ClaudeStatus
     /// byte-for-byte intact, including formatting. Disconnect removes only the command belonging to this copy.
     /// </summary>
     internal static Change Configure(string file, string command, bool connect)
+        => Configure(file, command, connect, out _);
+
+    internal static Change Configure(string file, string command, bool connect, out bool inserted)
     {
+        inserted = false;
         try
         {
             var directory = Path.GetDirectoryName(file);
@@ -150,6 +154,7 @@ internal static class ClaudeStatus
                 if (!File.ReadAllBytes(file).AsSpan().SequenceEqual(original)) return Change.Unavailable;
                 SecurityGuards.WritePrivateFile(file, updated);
             }
+            inserted = connect;
             return connect ? Change.Connected : Change.Disconnected;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or JsonException)

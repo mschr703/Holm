@@ -27,6 +27,20 @@ public class AiUsageTests
     }
 
     [Fact]
+    public void Provider_changes_revert_when_the_settings_folder_is_unwritable()
+    {
+        using var tmp = new TempFolder();
+        var blocked = tmp.File("blocked", []);
+        var settings = new AppSettings();
+        Assert.False(settings.TrySetUsage(AiTool.Codex, true, blocked));
+        Assert.False(settings.AiUsage);
+        Assert.True(settings.TrySetUsage(AiTool.ClaudeCode, true, tmp.Path));
+        Assert.False(settings.TrySetUsage(AiTool.ClaudeCode, false, blocked));
+        Assert.True(settings.ClaudeUsage);
+        Assert.True(Json(File.ReadAllText(Path.Combine(tmp.Path, "settings.json"))).GetProperty("ClaudeUsage").GetBoolean());
+    }
+
+    [Fact]
     public void Codex_uses_the_named_bucket_and_preserves_distinct_windows_and_zero()
     {
         var report = UsageReport.Codex(Json("""
@@ -149,8 +163,10 @@ public class AiUsageTests
         var original = Encoding.UTF8.GetBytes(settings);
         var file = tmp.File("settings.json", original);
         const string command = "'/test app' --claude-statusline";
-        Assert.Equal(ClaudeStatus.Change.Connected, ClaudeStatus.Configure(file, command, true));
-        Assert.Equal(ClaudeStatus.Change.Connected, ClaudeStatus.Configure(file, command, true));
+        Assert.Equal(ClaudeStatus.Change.Connected, ClaudeStatus.Configure(file, command, true, out bool inserted));
+        Assert.True(inserted);
+        Assert.Equal(ClaudeStatus.Change.Connected, ClaudeStatus.Configure(file, command, true, out inserted));
+        Assert.False(inserted);
         Assert.Equal(command, Json(File.ReadAllText(file)).GetProperty("statusLine").GetProperty("command").GetString());
         Assert.Equal(ClaudeStatus.Change.Existing, ClaudeStatus.Configure(file, "other", false));
         Assert.Equal(ClaudeStatus.Change.Disconnected, ClaudeStatus.Configure(file, command, false));

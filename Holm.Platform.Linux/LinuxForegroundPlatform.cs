@@ -1,3 +1,4 @@
+// Modified for Holm Local by mschr703 (2026).
 using System;
 using System.IO;
 using System.Runtime.InteropServices;
@@ -15,7 +16,7 @@ public sealed class LinuxForegroundPlatform : IForegroundPlatform
     IntPtr _display;
     bool _unavailable;
 
-    public ForegroundWindow Read(int x, int y, int width, int height)
+    public ForegroundWindow Read(int x, int y, int width, int height, bool checkBrowser = false)
     {
         if (_unavailable) return default;
         try
@@ -49,6 +50,7 @@ public sealed class LinuxForegroundPlatform : IForegroundPlatform
                 fullscreen |= wx <= x && wy <= y && attributes.Width >= width && attributes.Height >= height;
                 if (!fullscreen && attributes.Width >= width * 0.98 && attributes.Height >= height * 0.85) maxV = maxH = true;
             }
+            if (!checkBrowser || !maxV || !maxH) return new ForegroundWindow(fullscreen, "", maxV && maxH);
             var pid = Property(window, "_NET_WM_PID", out int pidCount);
             string name = "";
             if (pidCount > 0)

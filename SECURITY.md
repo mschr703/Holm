@@ -4,7 +4,7 @@ This file describes the changes in the independent Holm Local fork. Review the b
 
 ## Local desktop features
 
-The overlay uses the OS for displays, power, volume controls, active media and fullscreen detection. The mixer can show audio-session names. The file shelf remembers paths. Notes, reminders and settings are local files in plain text. Anyone who can access your user files may be able to read them.
+The overlay uses the OS for displays, power, volume controls, active media and fullscreen detection. Disabling media controls stops player subscriptions. The mixer can show audio-session names. Browser detection only requests a program name for maximized windows when enabled. Windows may also check a fullscreen window to distinguish it from the desktop. The file shelf remembers paths. Notes, reminders and settings are local files in plain text. Anyone who can access your user files may be able to read them.
 
 Download monitoring, Bluetooth scanning, the global shortcut, reactive equalizer and autostart are optional. Hiding the notch reserves the shortcut so you can reopen it. The calculator and manual setup can write to the clipboard when you click Copy. The app has no clipboard history. No server, friend list, social profile, presence upload or updater is included.
 

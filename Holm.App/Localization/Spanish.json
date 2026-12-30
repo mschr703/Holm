@@ -272,5 +272,6 @@
   "Discard": "Descartar",
   "Activity": "Actividad",
   "Downloads and timers.": "Descargas y temporizadores.",
-  "Move the clock and album cover to the right": "Mover el reloj y la portada a la derecha"
+  "Move the clock and album cover to the right": "Mover el reloj y la portada a la derecha",
+  "Could not save your choice. The previous setting is still active.": "No se pudo guardar tu elección. Se mantiene la configuración anterior."
 }

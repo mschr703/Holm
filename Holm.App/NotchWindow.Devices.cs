@@ -18,7 +18,7 @@ namespace Holm.App;
 /// The computer's battery and the Bluetooth devices: chips at the bottom left of the open notch, and a line out of
 /// the closed one when you plug in, run low or a device connects.
 ///
-/// Bluetooth is read when the app starts and each time the notch opens; nothing watches it in between yet.
+/// When enabled, Bluetooth is read at startup and when opening the notch.
 /// </summary>
 public sealed partial class NotchWindow
 {

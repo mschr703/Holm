@@ -150,21 +150,35 @@ internal sealed class AppSettings
         }
     }
 
-    public void Save()
+    public void Save() => TrySave();
+
+    internal bool TrySetUsage(AiTool tool, bool enabled, string? folder = null)
     {
-        if (ReadOnly) return;
+        bool codex = CodexUsage, claude = ClaudeUsage;
+        if (tool == AiTool.Codex) CodexUsage = enabled;
+        else ClaudeUsage = enabled;
+        if (ReadOnly || TrySave(folder)) return true;
+        CodexUsage = codex;
+        ClaudeUsage = claude;
+        return false;
+    }
+
+    bool TrySave(string? folder = null)
+    {
+        if (ReadOnly) return false;
         lock (SaveGate)
         {
-            string path = FilePath;
             try
             {
-                SecurityGuards.EnsurePrivateDirectory(Diag.Folder);
-                SecurityGuards.WritePrivateFile(path, JsonSerializer.Serialize(this));
+                folder ??= Diag.Folder;
+                SecurityGuards.EnsurePrivateDirectory(folder);
+                SecurityGuards.WritePrivateFile(Path.Combine(folder, "settings.json"), JsonSerializer.Serialize(this));
+                return true;
             }
             catch (Exception ex) when (ex is not OutOfMemoryException)
             {
                 Diag.Log("Settings save: " + ex.GetType().Name);
-                return;
+                return false;
             }
         }
     }

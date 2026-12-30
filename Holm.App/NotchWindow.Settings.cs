@@ -32,7 +32,16 @@ public sealed partial class NotchWindow
         {
             _settings.MediaControls = on;
             _settings.Save();
-            if (!on) CancelSleep();
+            if (!on)
+            {
+                CancelSleep();
+                _media.Stop();
+                _artBrush = null;
+                _bigArt.Background = _clockMediaArt.Background = ArtFallback;
+                _titleText.Text = _artistText.Text = _appText.Text = "";
+                _clockMediaTitle.Text = _clockMediaArtist.Text = "";
+            }
+            else if (SelfTestFolder == null) _ = _media.StartAsync();
             RefreshMediaUi();
             ShowSleep();
             ApplyState(animate: true);

@@ -1,3 +1,4 @@
+// Modified for Holm Local by mschr703 (2026).
 using System;
 using System.IO;
 using System.Runtime.InteropServices;
@@ -110,19 +111,41 @@ public sealed class MediaService
             Interlocked.Exchange(ref _fullRefresh, 1);
             _ = RefreshAsync();
         };
-        _platform.Changed += Poke;
     }
 
-    public Task StartAsync() => _platform.StartAsync();
+    bool _enabled;
+    int _generation;
+
+    public Task StartAsync()
+    {
+        if (_enabled) return Task.CompletedTask;
+        _enabled = true;
+        _platform.Changed += Poke;
+        Interlocked.Exchange(ref _fullRefresh, 1);
+        return _platform.StartAsync();
+    }
+
+    public void Stop()
+    {
+        if (!_enabled) return;
+        _enabled = false;
+        _generation++;
+        _platform.Changed -= Poke;
+        _platform.Stop();
+        _debounce.Stop();
+        _refreshAgain = false;
+        Publish(null, false);
+    }
 
     void Poke(bool full)
     {
         if (full) Interlocked.Exchange(ref _fullRefresh, 1);
-        Dispatcher.UIThread.Post(() => { _debounce.Stop(); _debounce.Start(); });
+        Dispatcher.UIThread.Post(() => { if (_enabled) { _debounce.Stop(); _debounce.Start(); } });
     }
 
     async Task RefreshAsync()
     {
+        if (!_enabled) return;
         if (_refreshing) { _refreshAgain = true; return; }
         _refreshing = true;
         try
@@ -136,7 +159,7 @@ public sealed class MediaService
         catch (Exception ex)
         {
             Interlocked.Exchange(ref _fullRefresh, 1); // don't trust what we have
-            Diag.Log("Media refresh failed: " + ex.Message);
+            Diag.Log("Media refresh failed: " + ex.GetType().Name);
         }
         finally { _refreshing = false; }
     }
@@ -156,7 +179,9 @@ public sealed class MediaService
             if (timeline.SameTimeline(shown)) return;
         }
 
+        int generation = _generation;
         var state = await _platform.ReadAsync();
+        if (generation != _generation) return;
         if (state == null) { Publish(null, false); return; }
 
         var info = new MediaInfo
@@ -181,13 +206,16 @@ public sealed class MediaService
         // Apps like Spotify often send the title first and the cover a moment later, so retry until we have one.
         if (_art == null && await _platform.ReadCoverAsync() is { } bytes)
         {
+            if (generation != _generation) return;
             var cover = await Task.Run(() => LoadArt(bytes));
+            if (generation != _generation) return;
             if (key == _trackKey && cover.Art != null)
             {
                 (_art, _accent, _backdrop, _shade) = (cover.Art, cover.Accent, cover.Backdrop, cover.Shade);
                 _coverRetry.Stop();
             }
         }
+        if (generation != _generation) return;
         if (_art == null && key == _trackKey && _coverRetries < CoverRetryDelaysMs.Length && !_coverRetry.IsEnabled)
         {
             _coverRetry.Interval = TimeSpan.FromMilliseconds(CoverRetryDelaysMs[_coverRetries++]);

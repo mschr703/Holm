@@ -1,3 +1,4 @@
+// Modified for Holm Local by mschr703 (2026).
 using System;
 using System.Threading.Tasks;
 
@@ -39,6 +40,7 @@ public interface IMediaPlatform
     event Action<bool>? Changed;
 
     Task StartAsync();
+    void Stop();
 
     /// <summary>Picks the session to show (whatever plays, else the system's current one) and reads it; null when there is none.</summary>
     Task<MediaState?> ReadAsync();
@@ -65,6 +67,7 @@ public sealed class NoMediaPlatform : IMediaPlatform
 {
     public event Action<bool>? Changed { add { } remove { } }
     public Task StartAsync() => Task.CompletedTask;
+    public void Stop() { }
     public Task<MediaState?> ReadAsync() => Task.FromResult<MediaState?>(null);
     public MediaTimeline? ReadTimeline() => null;
     public Task<byte[]?> ReadCoverAsync() => Task.FromResult<byte[]?>(null);

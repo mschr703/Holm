@@ -1,3 +1,4 @@
+// Modified for Holm Local by mschr703 (2026).
 using System;
 
 namespace Holm.Platform;
@@ -15,7 +16,7 @@ public readonly record struct ForegroundWindow(bool Fullscreen, string ProcessNa
 public interface IForegroundPlatform
 {
     /// <summary>The front window on the screen with these bounds (device pixels), or default when it can't tell.</summary>
-    ForegroundWindow Read(int x, int y, int width, int height);
+    ForegroundWindow Read(int x, int y, int width, int height, bool checkBrowser = false);
 
     /// <summary>Calls <paramref name="changed"/> on the calling (UI) thread whenever another app's window comes to the
     /// front, so the notch doesn't wait for the next look. Nothing where the system can't say.</summary>
@@ -25,5 +26,5 @@ public interface IForegroundPlatform
 /// <summary>For systems without a backend yet.</summary>
 public sealed class NoForegroundPlatform : IForegroundPlatform
 {
-    public ForegroundWindow Read(int x, int y, int width, int height) => default;
+    public ForegroundWindow Read(int x, int y, int width, int height, bool checkBrowser = false) => default;
 }

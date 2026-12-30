@@ -107,6 +107,18 @@ public class LinuxPlatformTests : IDisposable
     public void A_bluetooth_device_gets_the_icon_of_its_kind(string icon, string glyph)
         => Assert.Equal(glyph, LinuxBluetoothPlatform.GlyphFor(icon));
 
+    [Fact]
+    public async Task Disabled_media_has_no_player_or_cover()
+    {
+        var media = new LinuxMediaPlatform();
+        Assert.Null(await media.ReadAsync());
+        media.Stop();
+        media.Stop();
+        Assert.Null(await media.ReadAsync());
+        Assert.Null(media.ReadTimeline());
+        Assert.Null(await media.ReadCoverAsync());
+    }
+
     [Theory]
     [InlineData("org.mpris.MediaPlayer2.spotify", "Spotify")]
     [InlineData("org.mpris.MediaPlayer2.firefox.instance_1_23", "Firefox")]

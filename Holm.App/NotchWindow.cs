@@ -23,7 +23,6 @@ public sealed partial class NotchWindow : Window
 {
     // The numbers in this file are the WPF app's (MainWindow.xaml.cs, MainWindow.Motion.cs); they must stay identical.
     const double BaseWidth = 560;
-    const double ExpandedWidth = 520;
     const double MaxEar = 10;
 
     enum NotchState { Idle, Timer, Media, Download, Peek, Volume, Task, Expanded }
@@ -157,7 +156,7 @@ public sealed partial class NotchWindow : Window
         if (SelfTestFolder == null)
         {
             _audio.Start();
-            _ = _media.StartAsync();
+            if (_settings.MediaControls) _ = _media.StartAsync();
         }
         Program.WakeRunningInstance = () => Dispatcher.UIThread.Post(OpenSettings);
         StartSelfTest();
@@ -172,6 +171,8 @@ public sealed partial class NotchWindow : Window
         HideMixer();
         _eqTimer.Stop();
         _powerPlatform.Stop();
+        _media.Changed -= OnMediaChanged;
+        _media.Stop();
         _audio.Stop();
         SaveNotes();
         StopDownloads();
@@ -257,13 +258,15 @@ public sealed partial class NotchWindow : Window
         switch (target)
         {
             case NotchState.Expanded:
+                double expW = CurrentExpandedWidth;
+                // Set the final inner width before the spring moves, including at the narrowest setting.
+                _expandedView.Width = expW - 40;
                 _expandedView.IsVisible = true;
                 if (_clockPanel.IsVisible) ShowToday();
                 SpaceHome();
                 // A page that just changed (rows added, a longer note) is still waiting for layout, and measuring
                 // only the top would hand back its old size: lay out first.
                 UpdateLayout();
-                double expW = CurrentExpandedWidth;
                 _expandedView.Measure(new Size(expW, double.PositiveInfinity));
                 (w, h, r) = (expW, Math.Ceiling(_expandedView.DesiredSize.Height) + 18, 32);
                 break;

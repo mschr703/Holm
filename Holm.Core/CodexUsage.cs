@@ -46,7 +46,13 @@ internal static class CodexUsage
             FileName = executable, WorkingDirectory = Diag.Folder, UseShellExecute = false, CreateNoWindow = true,
             RedirectStandardInput = true, RedirectStandardOutput = true, RedirectStandardError = true,
             StandardInputEncoding = new UTF8Encoding(false), StandardOutputEncoding = Encoding.UTF8,
-            ArgumentList = { "app-server", "--listen", "stdio://", "-c", "analytics.enabled=false" },
+            // Apply these to this child only. A plain server startup can also refresh the plugin catalog.
+            ArgumentList =
+            {
+                "app-server", "--listen", "stdio://",
+                "-c", "analytics.enabled=false", "-c", "check_for_update_on_startup=false",
+                "-c", "features.plugins=false", "-c", "features.apps=false",
+            },
         };
         token.ThrowIfCancellationRequested();
         using var child = Process.Start(start) ?? throw new IOException("Unable to start Codex.");

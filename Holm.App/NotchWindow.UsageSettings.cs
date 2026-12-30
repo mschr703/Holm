@@ -51,20 +51,26 @@ public sealed partial class NotchWindow
                 (report != null ? L10n.Format("{0:0}% used · {1}", report.Percent, LimitReset(report.ReportedAt))
                     : L10n.T("Checking limits…"));
         }
-        void Save()
+        bool SetConnection(AiTool tool, bool enabled)
         {
-            _settings.Save();
+            if (!_settings.TrySetUsage(tool, enabled))
+            {
+                _settingsWindow?.ShowDialog(UsageRing.NameOf(tool),
+                    L10n.T("Could not save your choice. The previous setting is still active."), ("OK", () => { }));
+                return false;
+            }
             StartAiUsage();
             RefreshToolBar();
             ApplyState(animate: true);
             Refresh();
+            return true;
         }
         codex.Button.Click += (_, _) =>
         {
-            if (_settings.CodexUsage) { _settings.CodexUsage = false; Save(); return; }
+            if (_settings.CodexUsage) { SetConnection(AiTool.Codex, false); return; }
             _settingsWindow?.ShowDialog(L10n.T("Connect Codex?"),
                 L10n.T("Holm Local will run the installed Codex CLI to request usage limits. Sign in through Codex. Holm Local does not read your login files or conversations."),
-                (L10n.T("Cancel"), () => { }), (L10n.T("Connect"), () => { _settings.CodexUsage = true; Save(); }));
+                (L10n.T("Cancel"), () => { }), (L10n.T("Connect"), () => SetConnection(AiTool.Codex, true)));
         };
         claude.Button.Click += (_, _) =>
         {
@@ -77,12 +83,15 @@ public sealed partial class NotchWindow
 
         void ConfigureClaude(bool connect)
         {
+            if (!connect && !SetConnection(AiTool.ClaudeCode, false)) return;
             ClaudeStatus.Change result;
-            string command;
+            string command, file = "";
+            bool inserted = false;
             try
             {
                 command = ClaudeStatus.Command(AppCommand.Current());
-                result = ClaudeStatus.Configure(ClaudeStatus.SettingsFile, command, connect);
+                file = SelfTestFolder == null ? ClaudeStatus.SettingsFile : Path.Combine(Diag.Folder, "test-claude.json");
+                result = ClaudeStatus.Configure(file, command, connect, out inserted);
             }
             catch (Exception ex) when (ex is IOException or ArgumentException or UnauthorizedAccessException)
             {
@@ -100,8 +109,7 @@ public sealed partial class NotchWindow
                         {
                             if (_settingsWindow?.Clipboard is not { } clipboard) throw new InvalidOperationException();
                             await clipboard.SetTextAsync(command);
-                            _settings.ClaudeUsage = true;
-                            Save();
+                            SetConnection(AiTool.ClaudeCode, true);
                         }
                         catch (Exception ex) when (ex is not OutOfMemoryException) { Explain(L10n.T("Clipboard busy, try again")); }
                     }));
@@ -112,9 +120,13 @@ public sealed partial class NotchWindow
                 Explain(L10n.T("Could not configure Claude Code. Run Claude Code once and check that its local settings file is writable."));
                 return;
             }
-            _settings.ClaudeUsage = connect;
-            Save();
-            if (!connect)
+            if (connect)
+            {
+                if (!SetConnection(AiTool.ClaudeCode, true) && inserted &&
+                    ClaudeStatus.Configure(file, command, false) != ClaudeStatus.Change.Disconnected)
+                    Explain(L10n.T("Access is off. Check your custom status line for an old Holm Local command."));
+            }
+            else
             {
                 try { File.Delete(ClaudeStatus.Cache); }
                 catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
@@ -147,6 +159,7 @@ public sealed partial class NotchWindow
             Grid.SetColumn(words, 1);
             row.Children.Add(words);
             var button = HubTheme.Action(L10n.T("Connect"));
+            button.Tag = tool;
             button.VerticalAlignment = VerticalAlignment.Center;
             Grid.SetColumn(button, 2);
             row.Children.Add(button);

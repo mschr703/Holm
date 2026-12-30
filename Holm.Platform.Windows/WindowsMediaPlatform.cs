@@ -1,3 +1,4 @@
+// Modified for Holm Local by mschr703 (2026).
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -30,6 +31,7 @@ public sealed class WindowsMediaPlatform : IMediaPlatform
     GlobalSystemMediaTransportControlsSessionMediaProperties? _properties;
     TimeSpan _sessionStart;
     volatile bool _sessionsDirty = true;
+    int _generation;
 
     public event Action<bool>? Changed;
 
@@ -37,13 +39,40 @@ public sealed class WindowsMediaPlatform : IMediaPlatform
     {
         try
         {
-            _manager = await GlobalSystemMediaTransportControlsSessionManager.RequestAsync();
-            _manager.SessionsChanged += (_, _) => { _sessionsDirty = true; Changed?.Invoke(true); };
-            _manager.CurrentSessionChanged += (_, _) => Changed?.Invoke(true);
+            int generation = ++_generation;
+            var manager = await GlobalSystemMediaTransportControlsSessionManager.RequestAsync();
+            if (generation != _generation) return;
+            _manager = manager;
+            _sessionsDirty = true;
+            _manager.SessionsChanged += OnSessions;
+            _manager.CurrentSessionChanged += OnCurrent;
             Changed?.Invoke(true);
         }
-        catch (Exception ex) { Diag.Log("Media manager unavailable: " + ex.Message); }
+        catch (Exception ex) { Diag.Log("Media manager unavailable: " + ex.GetType().Name); }
     }
+
+    public void Stop()
+    {
+        _generation++;
+        if (_manager is { } manager)
+        {
+            try { manager.SessionsChanged -= OnSessions; } catch { }
+            try { manager.CurrentSessionChanged -= OnCurrent; } catch { }
+        }
+        Hook(Array.Empty<GlobalSystemMediaTransportControlsSession>());
+        _manager = null;
+        _session = null;
+        _properties = null;
+    }
+
+    void OnSessions(GlobalSystemMediaTransportControlsSessionManager manager, SessionsChangedEventArgs args)
+    {
+        _sessionsDirty = true;
+        Changed?.Invoke(true);
+    }
+
+    void OnCurrent(GlobalSystemMediaTransportControlsSessionManager manager, CurrentSessionChangedEventArgs args)
+        => Changed?.Invoke(true);
 
     void OnProperties(GlobalSystemMediaTransportControlsSession s, MediaPropertiesChangedEventArgs e) => Changed?.Invoke(true);
     void OnPlayback(GlobalSystemMediaTransportControlsSession s, PlaybackInfoChangedEventArgs e) => Changed?.Invoke(true);
@@ -101,7 +130,7 @@ public sealed class WindowsMediaPlatform : IMediaPlatform
 
         GlobalSystemMediaTransportControlsSessionMediaProperties? props = null;
         try { props = await chosen.TryGetMediaPropertiesAsync(); } catch { }
-        if (props == null || string.IsNullOrWhiteSpace(props.Title)) return null;
+        if (_session != chosen || props == null || string.IsNullOrWhiteSpace(props.Title)) return null;
         _properties = props;
 
         var state = new MediaState

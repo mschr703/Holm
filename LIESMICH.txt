@@ -1,0 +1,48 @@
+Holm Local
+https://github.com/mschr703/Holm
+
+So startest du
+
+Entpacke das Archiv an einen Ort, an dem die App bleiben kann. Starte unter
+Windows die EXE mit „test-build“ im Namen. Unter Linux startest du die Datei mit
+der Endung „-linux-x64“. Der portable Testbuild ist nicht digital signiert.
+Die App benötigt kein Holm-Konto und hat keinen automatischen Updater.
+
+Fahr oben in der Bildschirmmitte über die Notch. Über das Zahnrad oder einen
+Rechtsklick kommst du in die Einstellungen. Die Sprache kannst du unter
+„Language“ auf Deutsch stellen.
+
+Codex und Claude Code
+
+Wähle per Rechtsklick „KI-Nutzung“. Beide Verbindungen sind anfangs aus.
+
+• Codex – Melde dich in Codex an und wähle in Holm Local „Verbinden“.
+  Holm fragt die Limits über die installierte Codex-CLI etwa alle fünf Minuten
+  bei OpenAI ab. Die Werte bleiben im Arbeitsspeicher. Wenn kein Limit
+  erscheint, prüfe, ob deine Codex-Version und dein Tarif Kontolimits liefern.
+
+• Claude Code – Öffne Claude Code einmal. Wähle in Holm Local „Verbinden“
+  und bestätige den Eintrag für die Statuszeile. Starte Claude Code neu und
+  sende eine Anfrage. Die Werte kommen nach einer Antwort, sofern Claude
+  Code sie für deinen Tarif liefert. Die Notch prüft alle 30 Sekunden, ob
+  neue Werte vorliegen. „Jetzt aktualisieren“ liest die letzte Meldung ein.
+  Eine eigene Statuszeile bleibt erhalten. In diesem Fall kannst du den
+  Befehl für dein Skript kopieren. Details dazu findest du in README.md.
+
+Der Ring zeigt den verbrauchten Anteil des ersten noch gültigen Zeitfensters.
+Wenn beide Anbieter Daten liefern, steht Claude Code links und Codex rechts.
+Fahr über einen Ring, um die einzelnen Limits und Reset-Zeiten zu sehen.
+Abgeblendete Werte können veraltet sein. Werte verschwinden nach dem Reset.
+
+So trennst du die Verbindungen
+
+Wähle unter „KI-Nutzung“ beim jeweiligen Anbieter „Trennen“. Trenne Claude
+Code, bevor du die App verschiebst oder löschst. Die eingerichtete Statuszeile
+ruft die EXE auch dann auf, wenn die Notch gerade geschlossen ist. Falls du den
+Befehl selbst in dein Skript eingebaut hast, entferne ihn dort.
+
+Die Einstellungen des Forks liegen unter Windows in %LOCALAPPDATA%\HolmLocal
+und unter Linux im Ordner HolmLocal des Konfigurationsverzeichnisses. Darin
+liegen auch deine Notizen, Erinnerungen, Ablagepfade und gegebenenfalls die
+letzte Claude-Meldung mit Prozenten und Zeitangaben. Der Datenordner des
+Originals bleibt unberührt. Beende die App per Rechtsklick → Beenden.

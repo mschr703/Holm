@@ -272,5 +272,6 @@
   "Discard": "Verwerfen",
   "Activity": "Aktivität",
   "Downloads and timers.": "Downloads und Timer.",
-  "Move the clock and album cover to the right": "Uhr und Albumcover nach rechts verschieben"
+  "Move the clock and album cover to the right": "Uhr und Albumcover nach rechts verschieben",
+  "Could not save your choice. The previous setting is still active.": "Deine Auswahl konnte nicht gespeichert werden. Die bisherige Einstellung bleibt aktiv."
 }

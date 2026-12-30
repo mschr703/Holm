@@ -272,5 +272,6 @@
   "Discard": "Scarta",
   "Activity": "Attività",
   "Downloads and timers.": "Download e timer.",
-  "Move the clock and album cover to the right": "Sposta l’orologio e la copertina a destra"
+  "Move the clock and album cover to the right": "Sposta l’orologio e la copertina a destra",
+  "Could not save your choice. The previous setting is still active.": "Impossibile salvare la scelta. Resta attiva la configurazione precedente."
 }

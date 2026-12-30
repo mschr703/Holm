@@ -44,7 +44,7 @@ public sealed partial class NotchWindow
     void WatchFullscreen()
     {
         if (ChosenScreen() is not { } screen) return;
-        var front = _foreground.Read(screen.Bounds.X, screen.Bounds.Y, screen.Bounds.Width, screen.Bounds.Height);
+        var front = _foreground.Read(screen.Bounds.X, screen.Bounds.Y, screen.Bounds.Width, screen.Bounds.Height, _settings.HideOverBrowsers);
         bool wasFullscreen = _hiddenForFullscreen, wasBrowser = _browserInFront;
         _browserInFront = _settings.HideOverBrowsers && front.Maximized && IsBrowser(front.ProcessName);
         if (front.Fullscreen != _hiddenForFullscreen)

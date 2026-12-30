@@ -272,5 +272,6 @@
   "Discard": "Abandonner",
   "Activity": "Activité",
   "Downloads and timers.": "Téléchargements et minuteurs.",
-  "Move the clock and album cover to the right": "Déplacer l’heure et la pochette à droite"
+  "Move the clock and album cover to the right": "Déplacer l’heure et la pochette à droite",
+  "Could not save your choice. The previous setting is still active.": "Impossible d’enregistrer ton choix. Le réglage précédent reste actif."
 }

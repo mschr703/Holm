@@ -4,6 +4,12 @@ A small desktop notch for Windows and Linux, forked from [ademerci/Holm](https:/
 
 No Holm account is needed. This fork removes chat, friends, calls, presence, Beam, remote sync, the browser extension and the upstream updater. Both usage integrations start **off**.
 
+<img src="docs/usage.png" alt="Example limits for Claude Code and Codex" width="600" />
+
+*Illustrative readings from the desktop self-test.*
+
+[Schnellstart auf Deutsch](LIESMICH.txt)
+
 ## Start
 
 1. Unpack a portable test build into a folder you want to keep. The x64 builds include .NET. Run the `Holm-…-test-build.…` executable. Linux needs a desktop with X11 or XWayland.
@@ -14,7 +20,7 @@ You can also use the clock, timer, reminders, notes, calculator, local file shel
 
 ## Where the numbers come from
 
-**[Codex](https://developers.openai.com/codex/app-server/)** uses the signed-in Codex CLI. On Windows the app looks for the native executable bundled with the Codex desktop package, then `codex.exe` on PATH. On Linux it looks for `codex` on PATH. The CLI must support `app-server`. Every five minutes while active or on manual refresh, Holm Local starts the CLI over standard input/output and requests `account/rateLimits/read`. The CLI handles sign-in and the connection to OpenAI. Holm keeps the report in memory. An API key or a plan without account limits may give no result.
+**[Codex](https://developers.openai.com/codex/app-server/)** uses the signed-in Codex CLI. On Windows the app looks for the native executable bundled with the Codex desktop package, then `codex.exe` on PATH. On Linux it looks for `codex` on PATH. The CLI must support `app-server`. Every five minutes while active or on manual refresh, Holm Local starts the CLI over standard input/output and requests `account/rateLimits/read`. The CLI handles sign-in and the connection to OpenAI. Holm requests that this process disable plugins, apps, startup update checks and analytics without changing your CLI configuration. Holm keeps the report in memory. An API key or a plan without account limits may give no result.
 
 **[Claude Code](https://code.claude.com/docs/en/statusline#rate-limit-usage)** reports limits on its status line after a response on supported plans. Confirming the setup adds a `statusLine` command to Claude Code’s local `settings.json`. Restart Claude Code and send a prompt. Keep the executable in place. The command displays the reported percentages in your terminal and writes a small `claude-usage.json` file. The notch checks this file every 30 seconds. Refreshing the notch cannot force a new reading from Claude.
 
