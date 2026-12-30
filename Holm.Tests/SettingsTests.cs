@@ -1,27 +1,10 @@
+// Modified for Holm Local by mschr703 (2026).
 using System.Text.Json;
 
 namespace WinNotch.Tests;
 
 public class SettingsTests
 {
-    [Fact]
-    public void Automatic_update_preference_defaults_on_and_round_trips()
-    {
-        Assert.True(Read("{}").CheckForUpdatesAutomatically);
-        var settings = new AppSettings { CheckForUpdatesAutomatically = true };
-        Assert.True(Read(JsonSerializer.Serialize(settings)).CheckForUpdatesAutomatically);
-        settings.CheckForUpdatesAutomatically = false;
-        Assert.False(Read(JsonSerializer.Serialize(settings)).CheckForUpdatesAutomatically);
-    }
-
-    [Fact]
-    public void Synced_lyrics_preference_defaults_off_and_round_trips()
-    {
-        Assert.False(Read("{}").Lyrics);
-        var settings = new AppSettings { Lyrics = true };
-        Assert.True(Read(JsonSerializer.Serialize(settings)).Lyrics);
-    }
-
     [Fact]
     public void Missing_sizes_default_to_normal()
     {

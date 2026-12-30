@@ -1,3 +1,4 @@
+// Modified for Holm Local by mschr703 (2026).
 using System;
 using System.Collections.Generic;
 using Avalonia.Threading;
@@ -71,6 +72,5 @@ public sealed partial class NotchWindow
         if (_browserInFront != wasBrowser || (wasFullscreen && !front.Fullscreen && !HiddenByChoice)) ApplyState(animate: true);
         // As the WPF app: back above a window that covers it, but not while its menu is open (the menu would flicker).
         if (!_hiddenForFullscreen && !HiddenByChoice && !_menuOpen && TryGetPlatformHandle() is { } top) _platform.KeepOnTop(top.Handle);
-        MarkFrontRead();
     }
 }

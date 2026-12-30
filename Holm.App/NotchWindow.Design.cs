@@ -1,3 +1,4 @@
+// Modified for Holm Local by mschr703 (2026).
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -26,24 +27,6 @@ public sealed partial class NotchWindow
         ("Blue", 0xFF0A84FF), ("Purple", 0xFFBF5AF2), ("Pink", 0xFFFF375F), ("Red", 0xFFFF453A),
         ("Orange", 0xFFFF9F0A), ("Yellow", 0xFFFFD60A), ("Green", 0xFF30D158), ("Graphite", 0xFF8E8E93),
     };
-
-    /// <summary>What to tell an AI so it writes a design Holm can import.</summary>
-    static readonly string DesignPrompt = $"""
-        Write a design for Holm, a notch app for Windows and Linux, as one JSON object. Holm imports it in Settings › Design.
-        Only "name" is required. Colours are "#RRGGBB" or "#AARRGGBB" (alpha first). Keys:
-        - "name": up to 40 characters; "description": one short line
-        - "base": the built-in design to start from: {string.Join(", ", Designs.BuiltIn.Select(d => d.Id))}
-        - "layout": "classic" (icons, round) or "instrument" (tools as words, small corners)
-        - "fill": the notch's colour, or a list of 2-8 colours for a gradient; "fillKind": "vertical", "diagonal" or "conic"
-        - "edge": a line around the notch and window; "edgeWidth": 0-4; "glow": true to make the edge glow
-        - "ink": text and icons; "accent": buttons, switches, progress; "toggle": switches when on, if not the accent
-        - "panel", "sidebar", "card", "line", "dim" (secondary text), "faint": the Holm window
-        - "corners": 0-30; "glass": true for a frosted window; "shadow": a hard shadow colour
-        - "font": "sans", "mono", "serif", "plex" (IBM Plex Mono) or "spectral" (Spectral serif); "caps": true for headings in capitals
-        - "coverColors": true to wash the notch in the playing song's cover colours
-        Keep "ink" readable on "fill" and "panel". Answer with the JSON only.
-        The design I want:
-        """;
 
     sealed class DesignView : HubView { }
 
@@ -125,34 +108,16 @@ public sealed partial class NotchWindow
             if (text.Length == 0 || text.Length == 7 && Designs.TryColor(text, out _)) SetAccent(text.ToUpperInvariant());
             else hex.Text = _settings.AccentColor; // not a colour: keep what was there
         }
-        var pipette = HubTheme.Action(L10n.T("Pick from screen"));
-        pipette.Click += async (_, _) =>
-        {
-            var (picked, _) = await PickFromScreenAsync();
-            if (picked != null && Designs.TryColor(picked, out uint c)) SetAccent("#" + (c & 0xFFFFFF).ToString("X6"));
-        };
         accentRow.Children.Add(new TextBlock { Text = L10n.T("Your own:"), Foreground = HubTheme.Dim, VerticalAlignment = VerticalAlignment.Center });
         accentRow.Children.Add(hex);
-        accentRow.Children.Add(pipette);
         content.Children.Add(dots);
         content.Children.Add(accentRow);
 
         // ── your own designs ──
         content.Children.Add(new Border { Height = 10 });
         content.Children.Add(HubTheme.Caption(L10n.T("Your own designs")));
-        content.Children.Add(new TextBlock
-        {
-            Text = L10n.T("Copy the AI prompt, describe your design, then import the JSON."),
-            Foreground = HubTheme.Dim, TextWrapping = TextWrapping.Wrap,
-        });
         var status = new TextBlock { Foreground = HubTheme.Dim, TextWrapping = TextWrapping.Wrap, IsVisible = false };
         var importRow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10, Margin = new Thickness(0, 6, 0, 0) };
-        var copyPrompt = HubTheme.Action(L10n.T("Copy AI prompt"));
-        copyPrompt.Click += async (_, _) =>
-        {
-            bool copied = await TrySetClipboardAsync(DesignPrompt);
-            (status.Text, status.IsVisible) = (copied ? L10n.T("Copied. Paste it into your AI and describe the look you want.") : L10n.T("The clipboard is busy; try again."), true);
-        };
         var import = HubTheme.Action(L10n.T("Import a design…"), primary: true);
         import.Click += async (_, _) =>
         {
@@ -172,7 +137,6 @@ public sealed partial class NotchWindow
             FillTiles();
         };
         importRow.Children.Add(import);
-        importRow.Children.Add(copyPrompt);
         content.Children.Add(importRow);
         content.Children.Add(status);
 

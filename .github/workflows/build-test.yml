@@ -1,0 +1,97 @@
+name: Build and verify Holm Local
+
+on:
+  workflow_call:
+    inputs:
+      os:
+        required: true
+        type: string
+      rid:
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ${{ inputs.os }}
+    timeout-minutes: 30
+    env:
+      RID: ${{ inputs.rid }}
+      RUN_NUMBER: ${{ github.run_number }}
+      DOTNET_CLI_TELEMETRY_OPTOUT: 1
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4.3.1
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Test
+        run: dotnet test Holm.Tests -c Release
+
+      - name: Build portable test package
+        shell: bash
+        run: |
+          dotnet publish Holm.App -c Release -r "$RID" --self-contained -p:PublishSingleFile=true -p:PublishReadyToRun=true -p:DebugType=none -o portable
+          version=$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' Holm.App/Holm.App.csproj | head -1)
+          name="Holm-$version-test-build.$RUN_NUMBER"
+          if [[ "$RID" == "win-x64" ]]; then
+            mv portable/Holm.App.exe "portable/$name.exe"
+          else
+            mv portable/Holm.App "portable/$name-linux-x64"
+          fi
+          cp LICENSE NOTICE README.md CONTRIBUTORS.md THIRD-PARTY-NOTICES.txt portable/
+          python tools/package-notices.py portable "$RID"
+
+      - name: Verify Windows product and version
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $version = ([xml](Get-Content -Raw Holm.App/Holm.App.csproj)).Project.PropertyGroup.Version | Where-Object { $_ }
+          $info = [Diagnostics.FileVersionInfo]::GetVersionInfo((Resolve-Path "portable/Holm-$version-test-build.$env:RUN_NUMBER.exe").Path)
+          $file = '{0}.{1}.{2}.{3}' -f $info.FileMajorPart, $info.FileMinorPart, $info.FileBuildPart, $info.FilePrivatePart
+          if ($file -ne "$version.0" -or $info.ProductName -ne "Holm Local") { throw "Unexpected Windows product or version ($file)" }
+
+      - name: Test status line with synthetic input
+        run: python tools/selftest/statusline.py portable
+
+      - name: Exercise packaged UI on Windows
+        if: runner.os == 'Windows'
+        timeout-minutes: 4
+        shell: pwsh
+        run: |
+          $env:HOLM_SELFTEST = "$PWD/selftest"
+          $binary = (Get-ChildItem portable/*.exe).FullName
+          $process = Start-Process -FilePath $binary -WindowStyle Hidden -Wait -PassThru
+          if ($process.ExitCode -ne 0) { throw "Self-test failed with $($process.ExitCode)" }
+
+      - name: Exercise packaged UI on Linux
+        if: runner.os == 'Linux'
+        timeout-minutes: 4
+        run: HOLM_SELFTEST="$PWD/selftest" xvfb-run -a -s "-screen 0 1920x1080x24" portable/Holm-*-linux-x64
+
+      - name: Upload screenshots
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: selftest-${{ runner.os }}
+          path: |
+            selftest/*.png
+            selftest/report.txt
+            selftest/failure.txt
+          retention-days: 7
+
+      - name: Archive Linux executable permissions
+        if: runner.os == 'Linux'
+        run: tar -czf Holm-linux-x64.tar.gz -C portable .
+
+      - name: Upload test build
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: Holm-${{ inputs.rid }}-test-build.${{ github.run_number }}
+          path: ${{ runner.os == 'Windows' && 'portable/' || 'Holm-linux-x64.tar.gz' }}
+          retention-days: 7
+          if-no-files-found: error

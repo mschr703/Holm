@@ -1,3 +1,4 @@
+// Modified for Holm Local by mschr703 (2026).
 using System;
 using System.Collections.Generic;
 
@@ -8,7 +9,10 @@ namespace Holm.Platform;
 public sealed record AppVolumeEntry(string Key, string Name, float Volume, bool Muted, bool Playing);
 
 /// <summary>An app's icon: a picture file the app can open, or the pixels themselves.</summary>
-public sealed record AppIcon(string? File, ScreenImage? Pixels);
+public sealed record AppIcon(string? File, IconBitmap? Pixels);
+
+/// <summary>Pixels of an application icon, in BGRA format.</summary>
+public sealed record IconBitmap(int Width, int Height, byte[] Bgra);
 
 /// <summary>
 /// The volume of each app (Windows: Core Audio sessions; Linux: PulseAudio/PipeWire sink inputs). Follows the

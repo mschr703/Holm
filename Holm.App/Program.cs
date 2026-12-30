@@ -1,4 +1,5 @@
-﻿using Avalonia;
+// Modified for Holm Local by mschr703 (2026).
+using Avalonia;
 using System;
 using System.IO;
 
@@ -14,12 +15,31 @@ class Program
     [STAThread]
     public static void Main(string[] args)
     {
+        // Keep screenshots and self-tests independent of installed copies, users' notes and their AI settings.
+        if (Environment.GetEnvironmentVariable("HOLM_SELFTEST") is { Length: > 0 } testFolder)
+        {
+            WinNotch.Diag.Folder = Path.GetFullPath(Path.Combine(testFolder, "data"));
+            WinNotch.AppSettings.ReadOnly = true;
+        }
+
+        // A short-lived Claude Code status line must never open the UI or wake a running instance.
+        if (args is [WinNotch.ClaudeStatus.Switch])
+        {
+            try
+            {
+                if (Console.IsInputRedirected && WinNotch.AppSettings.Load().ClaudeUsage)
+                    Console.WriteLine(WinNotch.ClaudeStatus.Capture(Console.OpenStandardInput(), WinNotch.ClaudeStatus.Cache, DateTime.UtcNow));
+            }
+            catch (Exception ex) when (ex is not OutOfMemoryException) { Console.WriteLine("Claude Code"); }
+            return;
+        }
+
         // One Holm at a time, the same way on every system: the first one holds a lock file, a second start finds it
         // taken and quits. The lock goes with the process, also when it crashes.
         // As in the WPF app: Holm --diag writes what it does to diag.log next to the settings.
         WinNotch.Diag.Enabled = Array.IndexOf(args, "--diag") >= 0 || File.Exists(Path.Combine(WinNotch.Diag.Folder, "diag.on"));
         // XDG_RUNTIME_DIR is only trusted when it is a real directory of this user, read from the opened directory.
-        if (OperatingSystem.IsLinux()) WinNotch.SecurityGuards.RuntimeDirectoryOwner = Holm.Platform.UnixIdentityPlatform.IsOwnedByCurrentUser;
+        if (OperatingSystem.IsLinux()) WinNotch.SecurityGuards.RuntimeDirectoryOwner = Holm.Platform.UnixDirectory.IsOwnedByCurrentUser;
         // Restarting (a new design): the old Holm is still letting go of the lock, so wait for it a few seconds.
         bool restart = Array.IndexOf(args, "--restart") >= 0;
         var instance = SingleInstance();
@@ -34,13 +54,6 @@ class Program
             WinNotch.InstanceWake.Signal(WinNotch.Diag.Folder);
             return;
         }
-#if HOLM_WINDOWS
-        if (WinNotch.Diag.DevFolder == null && Holm.Platform.Windows.WindowsStoreInstance.IsRunning())
-        {
-            WinNotch.Diag.Log("The Microsoft Store copy of Holm is already running.");
-            return;
-        }
-#endif
         using var wake = WinNotch.InstanceWake.Listen(WinNotch.Diag.Folder, () => WakeRunningInstance?.Invoke());
         L10n.Initialize(WinNotch.AppSettings.Load().Language);
         BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
@@ -56,7 +69,7 @@ class Program
                 var dirMode = UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute;
                 Directory.CreateDirectory(folder, dirMode);
                 TrySetUnixMode(folder, dirMode);
-                // The data folder and what older versions left in it (logs, queues, settings) are for this user alone.
+                // Data from earlier versions is private as well.
                 WinNotch.SecurityGuards.SecureDataFolder(folder);
             }
             else
@@ -64,7 +77,7 @@ class Program
                 Directory.CreateDirectory(folder);
             }
 
-            string lockPath = Path.Combine(folder, "holm-app.lock");
+            string lockPath = Path.Combine(folder, "holm-local.lock");
             // Not the WPF app's mutex: on Windows the port runs next to an installed Holm.
             if (!OperatingSystem.IsWindows())
             {
@@ -96,9 +109,6 @@ class Program
     public static AppBuilder BuildAvaloniaApp()
         => AppBuilder.Configure<App>()
             .UsePlatformDetect()
-#if DEBUG
-            .WithDeveloperTools()
-#endif
             .WithInterFont()
             .With(Gpu ? new Win32PlatformOptions() : new Win32PlatformOptions { RenderingMode = new[] { Win32RenderingMode.Software } })
             .With(Gpu ? new X11PlatformOptions() : new X11PlatformOptions { RenderingMode = new[] { X11RenderingMode.Software } })

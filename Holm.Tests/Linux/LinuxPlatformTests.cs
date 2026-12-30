@@ -1,3 +1,4 @@
+// Modified for Holm Local by mschr703 (2026).
 using Holm.Platform.Linux;
 using Tmds.DBus.Protocol;
 
@@ -176,15 +177,6 @@ public class LinuxPlatformTests : IDisposable
         Assert.Null(await LinuxMediaPlatform.LoadCoverAsync(new Uri(fifo).AbsoluteUri));
     }
 
-    [Fact]
-    public void Linux_handy_scan_never_includes_downloads()
-    {
-        string home = Path.Combine(_folder, "home");
-        string[] folders = LinuxDictationPlatform.InstalledAppImageFolders(home).ToArray();
-        Assert.Equal(new[] { Path.Combine(home, "Applications"), Path.Combine(home, ".local", "bin") }, folders);
-        Assert.DoesNotContain(Path.Combine(home, "Downloads"), folders);
-    }
-
     [System.Runtime.InteropServices.DllImport("libc", EntryPoint = "mkfifo", SetLastError = true)]
     static extern int Mkfifo([System.Runtime.InteropServices.MarshalAs(System.Runtime.InteropServices.UnmanagedType.LPUTF8Str)] string path, uint mode);
 
@@ -228,76 +220,4 @@ public class LinuxShellTests
         Assert.Null(LinuxShellPlatform.DownloadDir(new[] { "XDG_DOWNLOAD_DIR=\"relative\"" }, "/home/me"));
         Assert.Null(LinuxShellPlatform.DownloadDir(Array.Empty<string>(), "/home/me"));
     }
-}
-
-/// <summary>Which folders are mounted drives.</summary>
-public class RemovableDriveTests : IDisposable
-{
-    readonly string _mounts = Path.GetTempFileName();
-
-    public void Dispose() => File.Delete(_mounts);
-
-    [Fact]
-    public void A_folder_is_a_drive_once_it_is_a_mount_point()
-    {
-        File.WriteAllLines(_mounts, new[]
-        {
-            "/dev/sda2 / ext4 rw 0 0",
-            "/dev/sdb1 /run/media/me/MY\\040STICK vfat rw,nosuid 0 0",
-        });
-        Assert.True(Holm.Platform.Linux.LinuxRemovableDrivesPlatform.IsMountPoint("/run/media/me/MY STICK", _mounts));
-        Assert.False(Holm.Platform.Linux.LinuxRemovableDrivesPlatform.IsMountPoint("/run/media/me/OTHER", _mounts));
-    }
-
-    [Fact]
-    public async Task A_drive_command_times_out_while_its_output_streams_are_open()
-    {
-        // The child keeps both redirected streams open without writing anything.
-        var (tool, args) = OperatingSystem.IsWindows()
-            ? ("cmd.exe", new[] { "/d", "/c", "ping -n 20 127.0.0.1 >nul" })
-            : ("sh", new[] { "-c", "sleep 20" });
-        string? error = await LinuxRemovableDrivesPlatform.RunAsync(tool, args, TimeSpan.FromSeconds(1))
-            .WaitAsync(TimeSpan.FromSeconds(5));
-        Assert.Equal(tool + " timed out", error);
-    }
-}
-
-public class LinuxScreenTests
-{
-    static byte[] MakePng(int w, int h, SkiaSharp.SKColor rightHalf)
-    {
-        using var bmp = new SkiaSharp.SKBitmap(w, h, SkiaSharp.SKColorType.Bgra8888, SkiaSharp.SKAlphaType.Opaque);
-        using var canvas = new SkiaSharp.SKCanvas(bmp);
-        canvas.Clear(new SkiaSharp.SKColor(10, 20, 30));
-        using var paint = new SkiaSharp.SKPaint { Color = rightHalf };
-        canvas.DrawRect(w / 2f, 0, w / 2f, h, paint);
-        using var data = bmp.Encode(SkiaSharp.SKEncodedImageFormat.Png, 100);
-        return data.ToArray();
-    }
-
-    [Fact]
-    public void Decodes_and_crops_multi_monitor_portal_screenshot()
-    {
-        byte[] png = MakePng(200, 100, new SkiaSharp.SKColor(0x11, 0x22, 0x33));
-        var crop = LinuxScreenPlatform.DecodeImage(png, 100, 0, 100, 100, allowScaledWhole: true);
-        Assert.NotNull(crop);
-        Assert.Equal((100, 100), (crop!.Width, crop.Height));
-        Assert.Equal((byte)0x33, crop.Bgra[0]);
-        Assert.Equal((byte)0x22, crop.Bgra[1]);
-        Assert.Equal((byte)0x11, crop.Bgra[2]);
-        Assert.Equal((byte)0xFF, crop.Bgra[3]);
-    }
-
-    [Fact]
-    public void Keeps_full_resolution_when_single_screen_scale_differs()
-    {
-        byte[] png = MakePng(200, 100, new SkiaSharp.SKColor(0x44, 0x55, 0x66));
-        var shot = LinuxScreenPlatform.DecodeImage(png, 0, 0, 100, 50, allowScaledWhole: true);
-        Assert.NotNull(shot);
-        Assert.Equal((200, 100), (shot!.Width, shot.Height));
-    }
-
-    [Fact]
-    public void Returns_null_for_corrupt_screenshot_bytes()
-        => Assert.Null(LinuxScreenPlatform.DecodeImage(new byte[] { 1, 2, 3, 4 }, 0, 0, 10, 10, allowScaledWhole: true));
 }

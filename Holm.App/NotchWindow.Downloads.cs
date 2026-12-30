@@ -1,3 +1,4 @@
+// Modified for Holm Local by mschr703 (2026).
 using System;
 using System.IO;
 using System.Linq;
@@ -14,7 +15,7 @@ namespace Holm.App;
 
 /// <summary>
 /// Downloads (the WPF app's MainWindow.Downloads.cs): while a browser saves a file into Downloads, the notch shows
-/// its name, size and speed; when it's done, it offers to open the file or show it in its folder. The watcher is
+/// its name, size and speed; when it's done, it offers to show it in its folder. The watcher is
 /// the WPF app's own (linked); only the folder and the file manager are the system's.
 /// </summary>
 public sealed partial class NotchWindow
@@ -40,7 +41,7 @@ public sealed partial class NotchWindow
 
     static TextBlock DownloadSizeText() => new() { FontSize = 12, Foreground = Dim, VerticalAlignment = VerticalAlignment.Center };
 
-    static TextBlock DownloadIcon() => new() { Text = DownloadGlyph, FontFamily = IconFont, FontSize = 14, Foreground = ShareBlue, VerticalAlignment = VerticalAlignment.Center };
+    static TextBlock DownloadIcon() => new() { Text = DownloadGlyph, FontFamily = IconFont, FontSize = 14, Foreground = ActionAccent, VerticalAlignment = VerticalAlignment.Center };
 
     void InitDownloads(IPlatformServices platform)
     {
@@ -62,7 +63,7 @@ public sealed partial class NotchWindow
         try
         {
             string folder = _shell.DownloadsFolder();
-            if (!Directory.Exists(folder)) return;
+            if (!SecurityGuards.TryNormalizeRevealPath(folder, out folder) || !Directory.Exists(folder) || SecurityGuards.IsLink(folder)) return;
             var watcher = new DownloadWatcher(folder);
             // Events come on a worker thread; a watcher switched off meanwhile is ignored.
             watcher.Started += d => Dispatcher.UIThread.Post(() => { if (_downloads == watcher) OnDownloadStarted(d); });
@@ -106,7 +107,6 @@ public sealed partial class NotchWindow
     {
         OnDownloadGone(download);
         Diag.Log("Download finished");
-        CheckDiskSoon(); // a big one may have filled the drive
         string name = Path.GetFileName(file);
         // A card already showing keeps its place; a short note will do then.
         if (_taskVisible)
@@ -114,18 +114,9 @@ public sealed partial class NotchWindow
             ShowPeek(DownloadGlyph, L10n.T("Downloaded ") + name, "", null);
             return;
         }
-        if (SecurityGuards.IsDangerousReceivedFile(file))
-        {
-            ShowTask(CheckGlyph, Green, L10n.T("Downloaded"), $"{name} · {SizeText(download.Bytes)}", null,
-                     (L10n.T("Show"), () => { HideTask(); Try(() => _shell.Reveal(file)); }),
-                     ("OK", HideTask));
-        }
-        else
-        {
-            ShowTask(CheckGlyph, Green, L10n.T("Downloaded"), $"{name} · {SizeText(download.Bytes)}", null,
-                     (L10n.T("Open"), () => { HideTask(); Try(() => _shell.Open(file)); }),
-                     (L10n.T("Show"), () => { HideTask(); Try(() => _shell.Reveal(file)); }));
-        }
+        // A download can change after the toast appears. Only reveal it in the file manager.
+        ShowTask(CheckGlyph, Green, L10n.T("Downloaded"), $"{name} · {SizeText(download.Bytes)}",
+                 (L10n.T("Show"), () => { HideTask(); Try(() => _shell.Reveal(file)); }), ("OK", HideTask));
         _taskHide.Interval = TimeSpan.FromSeconds(6);
         _taskHide.Start();
     }

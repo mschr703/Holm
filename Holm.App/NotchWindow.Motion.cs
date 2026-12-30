@@ -1,3 +1,4 @@
+// Modified for Holm Local by mschr703 (2026).
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -112,7 +113,7 @@ public sealed partial class NotchWindow
 
     void InitMotion()
     {
-        foreach (var view in new Control[] { _idleView, _compactView, _timerView, _volumeView, _downloadView, _peekView, _taskView, _shareView, _callView, _badgeView, _messageView, _focumonView, _dictationView, _phoneView, _expandedView })
+        foreach (var view in new Control[] { _idleView, _compactView, _timerView, _volumeView, _downloadView, _peekView, _taskView, _expandedView })
         {
             view.RenderTransform = new ScaleTransform(1, 1);
             // The open notch grows out of the closed one at the top; the small views pop from their middle.
@@ -122,7 +123,7 @@ public sealed partial class NotchWindow
         _expandDelay.Tick += (_, _) =>
         {
             _expandDelay.Stop();
-            if (_island.IsPointerOver && !_stayClosed && !_taskVisible && !_sharing && !_picking) SetExpanded(true);
+            if (_island.IsPointerOver && !_stayClosed && !_taskVisible) SetExpanded(true);
         };
         _collapseDelay.Tick += (_, _) =>
         {
@@ -139,9 +140,9 @@ public sealed partial class NotchWindow
             _collapseDelay.Stop();
             // An enter without the pointer having moved isn't one: see CloseFromInside.
             if (_stayClosed && Point.Distance(e.GetPosition(this), _closedAt) > 3) _stayClosed = false;
-            if (_hovered || _stayClosed || PhoneShowing) return;
+            if (_hovered || _stayClosed) return;
             _expandDelay.Start();
-            if (!_taskVisible && !_sharing && !_picking) SetHoverBoost(true);
+            if (!_taskVisible) SetHoverBoost(true);
         };
         _island.PointerExited += (_, _) =>
         {
@@ -160,9 +161,7 @@ public sealed partial class NotchWindow
         _island.PointerReleased += (_, e) =>
         {
             if (e.Handled || _positionHeld || e.InitialPressMouseButton != MouseButton.Left) return;
-            // Jelly: a click on the open notch where nothing answers it makes the notch jiggle.
-            if (_hovered && Spring.Jelly) { Jiggle(); return; }
-            if (_hovered || _taskVisible || _sharing || _picking || PhoneShowing) return;
+            if (_hovered || _taskVisible) return;
             _expandDelay.Stop();
             _stayClosed = false;
             SetExpanded(true);
@@ -198,7 +197,7 @@ public sealed partial class NotchWindow
 
     void SetExpanded(bool expand)
     {
-        if (_hovered == expand || _hiddenForFullscreen || (expand && PhoneShowing)) return;
+        if (_hovered == expand || _hiddenForFullscreen) return;
         _hoverBoost = false;
         _hovered = expand;
         Diag.Log(expand ? "Expanded" : "Collapsed");
@@ -210,7 +209,6 @@ public sealed partial class NotchWindow
         else
         {
             _trimTimer.Start();
-            if (_unlockedWhileOpen != null) Dispatcher.UIThread.Post(ShowAchievementsHeldBack, DispatcherPriority.Background);
         }
         if (!expand)
         {
@@ -220,10 +218,6 @@ public sealed partial class NotchWindow
             HideAgainAfterCollapse();
         }
         ApplyState(animate: true);
-        ShowPrivacy();
-        // Access may have been granted in the system's settings since we last asked.
-        if (expand && _settings.Messages && _notificationsRunning && _notifications.Access is not (NotificationAccess.Allowed or NotificationAccess.Unavailable))
-            _ = StartNotificationsAsync(ask: false);
     }
 
     /// <summary>Shows or hides one of the notch's views: the WPF app's pop and fade, or at once.</summary>

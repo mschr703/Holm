@@ -1,4 +1,5 @@
-﻿using System;
+// Modified for Holm Local by mschr703 (2026).
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -17,14 +18,13 @@ namespace Holm.App;
 /// <summary>
 /// The shelf (the WPF app's MainWindow.Shelf.cs, with its Shelf.cs linked): drop files on the notch to park them,
 /// switch folders or windows, then drag them out of the open notch to where they should go. A small count shows in
-/// the idle notch while something is on it. Dragging files over the notch opens the drop view, as in the WPF app;
-/// Beam's people and codes are not ported, so its one place is the shelf.
+/// the idle notch while something is on it. The shelf stores only local paths.
 /// </summary>
 public sealed partial class NotchWindow
 {
     const string ShelfGlyph = "", FolderGlyph = "", ErrorGlyph = "";
     const int ShelfShown = 8;
-    static readonly IBrush ShelfGray = Brush("#FF8E8E93"), ChipBrush = Look.InkA(0x1A);
+    static readonly IBrush ChipBrush = Look.InkA(0x1A);
 
     readonly StackPanel _idleShelf = new() { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center, IsVisible = false, HorizontalAlignment = HorizontalAlignment.Right };
     readonly TextBlock _idleShelfCount = new() { FontSize = 11, FontWeight = FontWeight.SemiBold, Foreground = Dim, Margin = new Thickness(4, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
@@ -32,12 +32,7 @@ public sealed partial class NotchWindow
     readonly TextBlock _shelfTitle = new() { FontSize = 11, Foreground = Dim, VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Left, Background = Brushes.Transparent, Cursor = new Cursor(StandardCursorType.SizeAll) };
     readonly WrapPanel _shelfItems = new() { Margin = new Thickness(0, 6, 0, 0) };
 
-    // The drop view: what is being dragged over the notch, and where it can go.
-    readonly StackPanel _shareView = new() { Width = 364, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 12, 0, 0) };
-    readonly TextBlock _shareTitle = new() { FontSize = 13, FontWeight = FontWeight.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis };
-    readonly TextBlock _shareHint = new() { FontSize = 11, Foreground = Dim, Margin = new Thickness(0, 2, 0, 0), TextWrapping = TextWrapping.Wrap };
-    readonly WrapPanel _shareTargets = new() { Margin = new Thickness(0, 10, 0, 0) };
-    bool _sharing, _draggingOut;
+    bool _draggingOut;
 
     void BuildShelf()
     {
@@ -59,13 +54,17 @@ public sealed partial class NotchWindow
         _shelfRow.Children.Add(_shelfItems); // into its section of home in the constructor
         _shelfTitle.PointerPressed += (_, e) => _ = DragOffShelfAsync(e, ShelfItems.ToArray());
 
-        _shareView.Children.Add(_shareTitle);
-        _shareView.Children.Add(_shareHint);
-        _shareView.Children.Add(_shareTargets);
-        _islandContent.Children.Add(_shareView);
-        _shareView.Opacity = 0;
-        _shareView.IsHitTestVisible = false;
-
+        DragDrop.SetAllowDrop(_island, true);
+        _island.AddHandler(DragDrop.DragEnterEvent, PreviewDrop);
+        _island.AddHandler(DragDrop.DragOverEvent, PreviewDrop);
+        _island.AddHandler(DragDrop.DropEvent, (_, e) =>
+        {
+            e.Handled = true;
+            if (_draggingOut || !e.DragEffects.HasFlag(DragDropEffects.Copy)) { e.DragEffects = DragDropEffects.None; return; }
+            var paths = DroppedPaths(e).Where(Shelf.Exists).ToList();
+            e.DragEffects = paths.Count == 0 ? DragDropEffects.None : DragDropEffects.Copy;
+            if (paths.Count > 0) AddToShelf(paths);
+        });
         int gone = Shelf.Prune(_settings.Shelf);
         if (gone > 0)
         {
@@ -75,19 +74,16 @@ public sealed partial class NotchWindow
         ShowShelf();
     }
 
+    void PreviewDrop(object? sender, DragEventArgs e)
+    {
+        e.Handled = true;
+        e.DragEffects = !_draggingOut && e.DataTransfer.Formats.Contains(DataFormat.File)
+            ? e.DragEffects & DragDropEffects.Copy : DragDropEffects.None;
+    }
     IReadOnlyList<string> ShelfItems => _settings.Shelf;
 
     static List<string> DroppedPaths(DragEventArgs e)
         => e.DataTransfer.TryGetFiles()?.Select(item => item.TryGetLocalPath()).OfType<string>().ToList() ?? new List<string>();
-
-    /// <summary>The WPF app's ChipButton: a round avatar and a name on a soft pill (a small tile in the instrument look).</summary>
-    static Border Chip(Control avatar, string name)
-    {
-        var content = new StackPanel { Orientation = Orientation.Horizontal };
-        content.Children.Add(avatar);
-        content.Children.Add(new TextBlock { Text = name, FontSize = 12, FontWeight = FontWeight.SemiBold, MaxWidth = 110, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0, 0, 0) });
-        return new Border { Background = ChipBrush, CornerRadius = new CornerRadius(Look.Pick(4, 19)), Padding = new Thickness(4, 4, 14, 4), Margin = new Thickness(0, 0, 8, 8), Child = content };
-    }
 
     void AddToShelf(IReadOnlyCollection<string> paths)
     {
@@ -139,8 +135,8 @@ public sealed partial class NotchWindow
             Background = ChipBrush, CornerRadius = new CornerRadius(9), Padding = new Thickness(8, 5, 10, 5),
             Margin = new Thickness(0, 0, 6, 6), Child = content, Cursor = new Cursor(StandardCursorType.Hand),
         };
-        ToolTip.SetTip(chip, path + "\nDrag it where it should go, or click to open it");
-        // A press that moves becomes a drag out of the notch; one that doesn't opens the file.
+        ToolTip.SetTip(chip, path + "\n" + L10n.T("Drag to move or copy, click to show in folder"));
+        // A press that moves becomes a drag out of the notch; a click only reveals its location.
         PointerPressedEventArgs? press = null;
         chip.PointerPressed += (_, e) =>
         {
@@ -163,13 +159,7 @@ public sealed partial class NotchWindow
             press = null;
             e.Handled = true;
             SetExpanded(false);
-            try
-            {
-                if (!Directory.Exists(path) && SecurityGuards.IsDangerousReceivedFile(path))
-                    _shell.Reveal(path);
-                else
-                    _shell.Open(path);
-            }
+            try { _shell.Reveal(path); }
             catch (Exception) { ShowPeek(ErrorGlyph, L10n.T("Can't open ") + Shelf.DisplayName(path), "", null); }
         };
         return chip;

@@ -1,3 +1,4 @@
+// Modified for Holm Local by mschr703 (2026).
 using System.Linq;
 using System.Text.Json;
 
@@ -88,8 +89,8 @@ public class AppVolumeTests
     [Fact]
     public void Settings_from_before_the_mixer_still_load()
     {
-        var old = JsonSerializer.Deserialize<AppSettings>("{\"Weather\":false}")!;
-        Assert.False(old.Weather);
+        var old = JsonSerializer.Deserialize<AppSettings>("{\"Animations\":false}")!;
+        Assert.False(old.Animations);
         Assert.True(old.AppVolume);
     }
 }

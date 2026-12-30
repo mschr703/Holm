@@ -1,3 +1,4 @@
+// Modified for Holm Local by mschr703 (2026).
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -35,11 +36,17 @@ public sealed partial class NotchWindow
         _powerPlatform = platform.Power;
         _bluetoothPlatform = platform.Bluetooth;
         _powerPlatform.Changed += () => Dispatcher.UIThread.Post(ReadPower);
-        _powerPlatform.Sleeping += going => Dispatcher.UIThread.Post(() => OnSleep(going), DispatcherPriority.Send);
+        _powerPlatform.Sleeping += going => { if (!going) Dispatcher.UIThread.Post(CheckReminders); };
     }
 
     void StartDevices()
     {
+        if (SelfTestFolder != null)
+        {
+            _powerKnown = true;
+            _power = new PowerState(true, 85, false, false);
+            return;
+        }
         _powerPlatform.Start();
         ReadPower();
         ScanBluetooth();
@@ -47,6 +54,7 @@ public sealed partial class NotchWindow
 
     void ReadPower()
     {
+        if (SelfTestFolder != null) return;
         var now = _powerPlatform.Read();
         var before = _power;
         bool known = _powerKnown;
@@ -63,16 +71,29 @@ public sealed partial class NotchWindow
         if (_state == NotchState.Expanded && (!known || now != before)) RefreshDevices();
     }
 
+    void SetBluetooth(bool enabled)
+    {
+        _settings.BluetoothBatteries = enabled;
+        _settings.Save();
+        if (enabled) ScanBluetooth();
+        else
+        {
+            _bt.Clear();
+            _btKnown = false;
+            _bluetoothBtn.IsVisible = false;
+        }
+        RefreshDevices();
+    }
     async void ScanBluetooth()
     {
-        if (_bluetoothScanInProgress) return;
+        if (!_settings.BluetoothBatteries || _bluetoothScanInProgress) return;
         _bluetoothScanInProgress = true;
         List<BluetoothDeviceState> found;
         try { found = await Task.Run(_bluetoothPlatform.ScanBatteries); }
         catch (Exception ex) { Diag.Log("Bluetooth scan failed: " + ex.Message); return; }
         finally { _bluetoothScanInProgress = false; }
 
-        if (_btKnown && found.SequenceEqual(_bt)) return;
+        if (!_settings.BluetoothBatteries || (_btKnown && found.SequenceEqual(_bt))) return;
         // One device can show up twice (Linux: paired on two adapters); ToDictionary would throw in this async void.
         var previous = new Dictionary<string, BluetoothDeviceState>(StringComparer.OrdinalIgnoreCase);
         foreach (var device in _bt) previous[device.Address] = device;
@@ -96,13 +117,6 @@ public sealed partial class NotchWindow
     {
         int before = _devicesPanel.Children.Count;
         _devicesPanel.Children.Clear();
-        // Just a green lock, so the batteries keep their room; the name is in the tooltip and the pop-out.
-        if (_vpn is { } vpn)
-        {
-            var lockChip = new TextBlock { Text = LockGlyph, FontFamily = IconFont, FontSize = 14, Foreground = Green, Background = Avalonia.Media.Brushes.Transparent, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 16, 0) };
-            ToolTip.SetTip(lockChip, vpn == "VPN" ? "VPN connected" : L10n.Format("VPN connected: {0}", vpn));
-            _devicesPanel.Children.Add(lockChip);
-        }
         if (_power.HasBattery)
             _devicesPanel.Children.Add(DeviceChip("", null, _power.Percent, _power.OnAc));
         foreach (var d in _bt.Where(d => d.IsConnected))

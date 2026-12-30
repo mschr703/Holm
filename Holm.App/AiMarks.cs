@@ -1,3 +1,4 @@
+// Modified for Holm Local by mschr703 (2026).
 using System;
 using Avalonia;
 using Avalonia.Controls;
@@ -55,10 +56,6 @@ internal static class AiMarks
 
     static readonly Lazy<Geometry> KnotGeometry = new(() => Geometry.Parse(KnotPath));
 
-    // Antigravity mono mark from Lobe Icons (MIT, see Assets/AiLauncher/LICENSE.txt).
-    static readonly Lazy<Geometry> Antigravity = new(() => Geometry.Parse(
-        "M21.751 22.607c1.34 1.005 3.35.335 1.508-1.508C17.73 15.74 18.904 1 12.037 1 5.17 1 6.342 15.74.815 21.1c-2.01 2.009.167 2.511 1.507 1.506 5.192-3.517 4.857-9.714 9.715-9.714 4.857 0 4.522 6.197 9.714 9.715z"));
-
     static Canvas Knot(IBrush fill) => new() { Width = 24, Height = 24, Children = { new Path { Data = KnotGeometry.Value, Fill = fill } } };
 
     /// <summary>The mark at <paramref name="size"/> pixels, in <paramref name="brush"/> or its own colour.</summary>
@@ -66,34 +63,7 @@ internal static class AiMarks
     {
         AiTool.ClaudeCode => Claude(size, brush),
         AiTool.Codex => new Viewbox { Width = size, Height = size, Child = Knot(brush) },
-        AiTool.Antigravity => new Viewbox
-        {
-            Width = size, Height = size,
-            Child = new Canvas { Width = 24, Height = 24, Children = { new Path { Data = Antigravity.Value, Fill = brush } } },
-        },
-        AiTool.GeminiCli => NotchWindow.AiTile("gemini", size)!,
-        AiTool.GitHubCopilot => NotchWindow.AiTile("github-copilot", size)!,
-        AiTool.Pi => new TextBlock { Text = "π", FontSize = size, FontWeight = FontWeight.SemiBold, Foreground = brush },
-        AiTool.Cursor => Cube(size, brush),
         _ => new TextBlock { Text = "AI", FontSize = size * 0.7, Foreground = brush },
-    };
-
-    // Cursor: a plain isometric cube, its top face filled, drawn here (no brand artwork).
-    static readonly Lazy<Geometry> CubeOutline = new(() => Geometry.Parse("M12,2.5 L20.5,7.25 L20.5,16.75 L12,21.5 L3.5,16.75 L3.5,7.25 Z M3.5,7.25 L12,12 L20.5,7.25 M12,12 L12,21.5"));
-    static readonly Lazy<Geometry> CubeTop = new(() => Geometry.Parse("M12,2.5 L20.5,7.25 L12,12 L3.5,7.25 Z"));
-
-    static Control Cube(double size, IBrush brush) => new Viewbox
-    {
-        Width = size, Height = size,
-        Child = new Canvas
-        {
-            Width = 24, Height = 24,
-            Children =
-            {
-                new Path { Data = CubeTop.Value, Fill = brush },
-                new Path { Data = CubeOutline.Value, Stroke = brush, StrokeThickness = 1.9, StrokeJoin = PenLineJoin.Round, StrokeLineCap = PenLineCap.Round },
-            },
-        },
     };
 
     static Control Claude(double size, IBrush brush)

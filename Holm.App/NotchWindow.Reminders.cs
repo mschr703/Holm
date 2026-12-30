@@ -1,3 +1,4 @@
+// Modified for Holm Local by mschr703 (2026).
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -100,16 +101,14 @@ public sealed partial class NotchWindow
         var first = due[0];
         Diag.Log($"Reminder due ({due.Count})");
         _sound.PlayAlarm();
-        Achieve(AchievementBook.Reminders, due.Count);
         string when = first.Due.ToLocalTime().ToString("HH:mm");
         string subtitle = due.Count == 1 ? L10n.Format("Reminder · {0}", when) : L10n.Format("Reminder · {0} · and {1} more", when, due.Count - 1);
-        if (_busy || _installingUpdate)
+        if (_taskVisible)
         {
-            // A transfer or an update is showing: don't take its place.
             ShowPeek(BellGlyph, first.Text, when, null, seconds: 10, glyphBrush: TimerOrange);
             return;
         }
-        ShowTask(BellGlyph, TimerOrange, first.Text, subtitle, null,
+        ShowTask(BellGlyph, TimerOrange, first.Text, subtitle,
                  ("+10 min", () => { HideTask(); AddReminder(first.Text, DateTime.UtcNow.AddMinutes(10)); }), ("OK", HideTask));
         _taskHide.Interval = TimeSpan.FromSeconds(60);
         _taskHide.Start();
@@ -188,6 +187,8 @@ public sealed partial class NotchWindow
         var status = Today.Pick(next?.Due, DateTime.UtcNow, ShelfItems.Count);
         _idleReminder.IsVisible = status == IdleStatus.Reminder;
         _idleShelf.IsVisible = status == IdleStatus.Shelf;
+        _idleClock.HorizontalAlignment = _idleReminder.IsVisible || _idleShelf.IsVisible
+            ? HorizontalAlignment.Left : HorizontalAlignment.Center;
         if (next != null) _idleReminderTime.Text = next.Due.ToLocalTime().ToString("HH:mm");
     }
 }

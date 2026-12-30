@@ -1,4 +1,5 @@
-﻿using System;
+// Modified for Holm Local by mschr703 (2026).
+using System;
 using System.Diagnostics;
 using Avalonia;
 using Avalonia.Controls;
@@ -25,15 +26,12 @@ public sealed partial class NotchWindow : Window
     const double ExpandedWidth = 520;
     const double MaxEar = 10;
 
-    enum NotchState { Idle, Badge, Timer, Focumon, Media, Download, Call, Dictation, Peek, Message, Volume, Phone, Task, Share, Expanded }
+    enum NotchState { Idle, Timer, Media, Download, Peek, Volume, Task, Expanded }
 
     readonly INotchWindowPlatform _platform;
     readonly MediaService _media;
     readonly IAudioPlatform _audio;
     readonly IAutostartPlatform _autostart;
-    // Read only on Windows for now: there the port shares the installed app's settings file and must not write to
-    // it yet. With HOLM_DATA=folder (Debug builds) it runs on test data of its own and saves there. On Linux
-    // there is no other Holm: the file is this app's own, and it saves.
     readonly AppSettings _settings = AppSettings.Load();
     readonly Canvas _root = new();
     /// <summary>The black surface (and the cover's colours on it), as wide as the notch plus a shoulder on each side.</summary>
@@ -55,8 +53,6 @@ public sealed partial class NotchWindow : Window
     SpringValue _rSpring = new(15, 0.15, 2.0);
     SpringValue _earSpring = new(MaxEar, 0.1, 1.5);
     SpringValue _scaleSpring = new(1, 0.0008, 0.015);
-    SpringValue _dragLean = new(0, 0.08, 0.5);
-    readonly SkewTransform _dragSkew = new();
     /// <summary>The notch's size preference (Customize › Collapsed / Expanded size), applied to everything in it.</summary>
     readonly ScaleTransform _notchScale = new(1, 1);
 
@@ -76,30 +72,17 @@ public sealed partial class NotchWindow : Window
         _media = new MediaService(platform.Media);
         _audio = platform.Audio;
         _autostart = platform.Autostart;
-        _identity = platform.Identity;
         InitDevices(platform);
-        InitClipboard(platform);
-        InitColorPicker(platform);
-        InitTotp(platform);
         InitMixer(platform);
         InitDownloads(platform);
-        InitDiskSpace();
-        InitConnectivity(platform);
-        InitCapsLock(platform);
-        InitMediaKeys(platform);
-        InitWeather(platform);
         _sound = platform.Sound;
-        _callMedia = platform.CallMedia;
         InitHotKey(platform);
         InitClickAway(platform);
         InitFullscreen(platform);
-        // As the WPF app with --snap: a self-test poses the notch and must not end up in your settings. Otherwise Holm
-        // saves, on every system (it was read-only on Windows while the port ran next to the WPF app).
         AppSettings.ReadOnly = SelfTestFolder != null;
         Spring.Bounce = _settings.Bounce ? _settings.BounceLevel : 0;
-        Spring.Jelly = _settings.Jelly;
 
-        Title = "Holm";
+        Title = "Holm Local";
         Width = BaseWidth;
         Height = NeededWindowHeight(30);
         CanResize = false;
@@ -121,28 +104,8 @@ public sealed partial class NotchWindow : Window
 
         BuildViews();
         BuildShelf();
-        InitScreenshots();
-        InitUsb(platform);
-        InitVpn();
-        InitPrivacy(platform);
-        InitMessages(platform);
-        InitBeam(platform);
-        InitHub();
-        InitAchievements();
-        InitVerity();
-        InitAccount();
-        InitActivity();
-        InitStreaming();
-        InitVideoCalls();
-        InitSendLater();
-        InitUpdates();
-        BuildFocumon();
-        InitDictation(platform);
-        InitPhone();
         BuildToday();
-        // The rows of home in the WPF app's order (MainWindow.xaml), each in its section; the sections go where you put
-        // them (Settings › Start page), in that order unless you moved them.
-        _liveSection.Children.AddRange(new Control[] { _quietNote, _clearNotificationsBtn, _messageRows, _downloadRow, _laterRows, _usbRows, _callRow, _privacyRows, _timerRow });
+        _liveSection.Children.AddRange(new Control[] { _downloadRow, _timerRow });
         _shelfSection.Children.Add(_shelfRow);
         ApplyHomeLayout();
         _island.Child = _islandContent;
@@ -153,7 +116,7 @@ public sealed partial class NotchWindow : Window
         _root.HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Center;
         _root.VerticalAlignment = Avalonia.Layout.VerticalAlignment.Top;
         _root.RenderTransformOrigin = new RelativePoint(0.5, 0, RelativeUnit.Relative);
-        _root.RenderTransform = new TransformGroup { Children = { _dragSkew, _notchScale } };
+        _root.RenderTransform = _notchScale;
         Content = _root;
 
         InitMotion();
@@ -183,33 +146,19 @@ public sealed partial class NotchWindow : Window
         ShowIdleStatus();
         CheckReminders();
         StartDevices();
-        StartClipboard();
         StartDownloads();
-        StartDiskSpace();
-        StartConnectivity();
-        StartWeather();
         ShowSleep();
-        StartCapsLock();
-        StartMediaKeys();
         StartHotKey();
         if (SelfTestFolder == null) ApplyHideNotch(); // "Hide the notch": out of sight from the start
-        StartScreenshots();
-        StartUsb();
-        StartVpn();
         // Keep the notch on screen for the visual self-test, even behind a fullscreen foreground app.
         if (SelfTestFolder == null) StartFullscreen();
-        StartPrivacy();
-        StartMessages();
-        StartSharing();
-        StartAccount();
-        StartSendLater();
-        StartUpdates();
-        StartFocumon();
-        StartDictation();
         StartAiUsage();
         _trimTimer.Start();
-        _audio.Start();
-        _ = _media.StartAsync();
+        if (SelfTestFolder == null)
+        {
+            _audio.Start();
+            _ = _media.StartAsync();
+        }
         Program.WakeRunningInstance = () => Dispatcher.UIThread.Post(OpenSettings);
         StartSelfTest();
     }
@@ -218,38 +167,19 @@ public sealed partial class NotchWindow : Window
     {
         Program.WakeRunningInstance = null;
         _opened = false;
-        _snowfall?.SetScene(default);
         _animationTiming?.Dispose();
         _animationTiming = null;
         HideMixer();
         _eqTimer.Stop();
         _powerPlatform.Stop();
         _audio.Stop();
-        _clipboardPlatform.Stop();
+        SaveNotes();
         StopDownloads();
-        _connectivity.Stop();
-        _capsLock.Stop();
-        _mediaKeys.Stop();
-        _weatherClosed = true;
-        _locationCancel?.Cancel();
-        _placeSuggest?.Cancel();
         _fade?.Stop();
         _fade = null;
         _hotKey.Stop();
         _clickAway.Watch(false);
-        StopScreenshots();
-        _drives.Stop();
-        _sensors.Stop();
-        _notifications.Stop();
-        StopSharing();
-        StopUpdates();
-        StopFocumon();
-        StopDictation();
-        StopPhone();
         StopAiUsage();
-        StopAccount();
-        StopLyrics();
-        ForgetClipFiles();
         base.OnClosed(e);
     }
 
@@ -293,13 +223,11 @@ public sealed partial class NotchWindow : Window
 
     void OnMediaChanged(MediaInfo? info, bool trackChanged)
     {
-        if (trackChanged && info is { IsPlaying: true, Title.Length: > 0 }) Achieve(AchievementBook.Songs);
         // Music stopped: the covers and the equalizer pulled a lot into memory that idle doesn't need.
         if (_info?.IsPlaying == true && info?.IsPlaying != true && !_hovered) _trimTimer.Start();
         _info = info;
         RefreshMediaUi();
         ApplyState(animate: true);
-        UpdateCallPause();
     }
 
     /// <summary>Works out what the notch shows right now and moves the shape and the views there.</summary>
@@ -308,40 +236,29 @@ public sealed partial class NotchWindow : Window
         animate &= _settings.Animations;
         WatchClicksAway();
         var target = _hovered ? NotchState.Expanded
-                   : _sharing ? NotchState.Share
                    : _taskVisible ? NotchState.Task
-                   : PhoneShowing ? NotchState.Phone
                    : _volumePeek ? NotchState.Volume
-                   : _peekActive ? (_peekMessage ? NotchState.Message : NotchState.Peek)
-                   : _dictating ? NotchState.Dictation // you're talking to it right now: above a call or music
-                   : _call != null ? NotchState.Call
+                   : _peekActive ? NotchState.Peek
                    // A running download shows while nothing plays; over music only for a moment when it starts.
-                   : _download != null && (_downloadPeek || _info?.IsPlaying != true) ? NotchState.Download
-                   : _info?.IsPlaying == true ? NotchState.Media // a running timer shows in place of the equalizer
+                   : _download != null && (_downloadPeek || !_settings.MediaControls || _info?.IsPlaying != true) ? NotchState.Download
+                   : _settings.MediaControls && _info?.IsPlaying == true ? NotchState.Media // a running timer shows in place of the equalizer
                    : _timer != null ? NotchState.Timer
-                   : HasFocumon ? NotchState.Focumon
-                   : (_settings.ClosedNotchMessages && _messages.Count > 0) || HasUpdateNotification ? NotchState.Badge
                    : NotchState.Idle;
 
         // Over a maximized browser the notch is the idle pill, so the tabs under it can be clicked.
-        // Alerts, calls and privacy indicators still get their normal space.
-        bool browserMini = _browserInFront && !_hiddenForFullscreen && SensorsInUse.Count == 0
-                           && target is NotchState.Idle or NotchState.Badge or NotchState.Media or NotchState.Timer or NotchState.Focumon;
+        bool browserMini = _browserInFront && !_hiddenForFullscreen
+                           && target is NotchState.Idle or NotchState.Media or NotchState.Timer;
         if (browserMini) target = NotchState.Idle;
         _expandedVolumeView.IsVisible = target == NotchState.Expanded && _state == NotchState.Expanded
                                         && _volumePeek && !_volSlider.IsEffectivelyVisible;
-        PlacePrivacyDots(target == NotchState.Badge);
         // Minimize when idle: a small pill without shoulders while nothing is going on.
-        bool mini = browserMini || (target == NotchState.Idle && _settings.MiniIdle && SensorsInUse.Count == 0);
+        bool mini = browserMini || (target == NotchState.Idle && _settings.MiniIdle);
         double w, h, r;
-        RefreshWinter(WinterNow, target);
         switch (target)
         {
             case NotchState.Expanded:
                 _expandedView.IsVisible = true;
-                ShowQuietNote();
                 if (_clockPanel.IsVisible) ShowToday();
-                if (_lyricsCard.IsVisible) TickLyrics();
                 SpaceHome();
                 // A page that just changed (rows added, a longer note) is still waiting for layout, and measuring
                 // only the top would hand back its old size: lay out first.
@@ -350,29 +267,17 @@ public sealed partial class NotchWindow : Window
                 _expandedView.Measure(new Size(expW, double.PositiveInfinity));
                 (w, h, r) = (expW, Math.Ceiling(_expandedView.DesiredSize.Height) + 18, 32);
                 break;
-            case NotchState.Share:
-                _shareView.IsVisible = true;
-                _shareView.Measure(new Size(ExpandedWidth, double.PositiveInfinity));
-                (w, h, r) = (400, Math.Ceiling(_shareView.DesiredSize.Height) + 6, 28);
-                break;
-            case NotchState.Phone: (w, h, r) = (420, 160, 28); break;
-            case NotchState.Task: (w, h, r) = (_taskExtra.IsVisible ? 490 : 420, 60, 26); break;
+            case NotchState.Task: (w, h, r) = (420, 60, 26); break;
             case NotchState.Volume: (w, h, r) = (250, 34, 17); break;
             case NotchState.Peek: (w, h, r) = (320, 38, 19); break;
-            case NotchState.Message: (w, h, r) = (350, 54, 24); break;
-            case NotchState.Badge: (w, h, r) = (Look.Pick(110, 170), 30, 15); break;
             case NotchState.Download: (w, h, r) = (330, 34, 17); break;
             case NotchState.Media:
-                (w, h, r) = (220 + Math.Max(0, _mediaBadgeLogos.Children.Count - 2) * (MediaBadgeLogoSize + BadgeLogoSpacing), 32, 16);
+                (w, h, r) = (220, 32, 16);
                 break;
-            case NotchState.Call: (w, h, r) = (190, 32, 16); break;
-            case NotchState.Dictation: (w, h, r) = (190, 32, 16); break;
             case NotchState.Timer: (w, h, r) = (170, 30, 15); break;
-            case NotchState.Focumon: (w, h, r) = (190, 30, 15); break;
             default: (w, h, r) = mini ? (96, 6, 3) : (150, 30, 15); break;
         }
         w += PlaceAiWings(target, mini); // Codenotch's rings at the ends of the closed notch
-        w += VerityRoom(target, mini);
 
         // Media apps report every few seconds; only animate when the shape really changes.
         double scale = target == NotchState.Expanded ? ExpandedScale : CollapsedScale;
@@ -396,19 +301,12 @@ public sealed partial class NotchWindow : Window
             SetView(_idleView, target == NotchState.Idle && !mini, animate);
             SetView(_compactView, target == NotchState.Media, animate);
             SetView(_timerView, target == NotchState.Timer, animate);
-            SetView(_focumonView, target == NotchState.Focumon, animate);
-            SetView(_callView, target == NotchState.Call, animate);
-            SetView(_dictationView, target == NotchState.Dictation, animate);
             SetView(_volumeView, target == NotchState.Volume, animate);
             SetView(_downloadView, target == NotchState.Download, animate);
             SetView(_peekView, target == NotchState.Peek, animate);
-            SetView(_messageView, target == NotchState.Message, animate);
-            SetView(_badgeView, target == NotchState.Badge, animate);
             SetView(_taskView, target == NotchState.Task, animate);
-            SetView(_phoneView, target == NotchState.Phone, animate);
-            SetView(_shareView, target == NotchState.Share, animate);
             SetView(_expandedView, target == NotchState.Expanded, animate);
-            if (_state == NotchState.Expanded && target != NotchState.Expanded) { EndTyping(); SaveNotes(); EndChoosingPlace(); }
+            if (_state == NotchState.Expanded && target != NotchState.Expanded) { EndTyping(); SaveNotes(); }
             _state = target;
             _mini = mini;
             if (target == NotchState.Expanded)
@@ -430,9 +328,6 @@ public sealed partial class NotchWindow : Window
         }
         UpdateBackdrop();
         UpdateEqualizer();
-        UpdateLyricsTimerState();
-        ShowSky();
-        ShowVerity();
     }
 
     /// <summary>Room for a shape this high at this scale, including the spring's overshoot.</summary>
@@ -463,8 +358,6 @@ public sealed partial class NotchWindow : Window
         _rSpring.Snap(r);
         _earSpring.Snap(ear);
         _scaleSpring.Snap(scale);
-        _dragLean.Snap(0);
-        _dragSkew.AngleX = 0;
         FitWindowWidth((w + 2 * MaxEar) * scale);
         ApplyShape(w, h, r, ear, scale);
         FitWindowHeight();
@@ -495,7 +388,7 @@ public sealed partial class NotchWindow : Window
         // While it moves, the mouse region covers both where the shape is and where it is going.
         UpdateHitRegion(Math.Max(w, _wSpring.Value), Math.Max(h, _hSpring.Value), Math.Max(scale, _scaleSpring.Value));
 
-        if (_wSpring.IsSettled && _hSpring.IsSettled && _rSpring.IsSettled && _earSpring.IsSettled && _scaleSpring.IsSettled && _dragLean.IsSettled)
+        if (_wSpring.IsSettled && _hSpring.IsSettled && _rSpring.IsSettled && _earSpring.IsSettled && _scaleSpring.IsSettled)
         {
             _motionRunning = false;
             ApplyShape(w, h, r, ear, scale);
@@ -524,26 +417,6 @@ public sealed partial class NotchWindow : Window
         if (needed > Height) Height = needed;
         UpdateHitRegion(targetW, targetH, targetScale);
         _shapeAnimating = true;
-        StartMotion();
-    }
-
-    /// <summary>Jelly's poke: the notch squashes wide and flat and wobbles back (springs pick up jelly's damping).</summary>
-    void Jiggle()
-    {
-        if (!_settings.Animations || _shapeW <= 0) return;
-        double needed = NeededWindowHeight(_shapeH * 1.35, _shapeScale * 1.15);
-        if (needed > Height) Height = needed;
-        _wSpring.Kick(500, 0.30, 0.58);
-        _hSpring.Kick(-300, 0.32, 0.58);
-        _scaleSpring.Kick(0.5, 0.30, 0.58);
-        UpdateHitRegion(_shapeW * 1.3, _shapeH * 1.35, _shapeScale * 1.15);
-        _shapeAnimating = true;
-        StartMotion();
-    }
-
-    void LeanWhileDragging(double offset)
-    {
-        _dragLean.Retarget(offset, 0.18, 0.65);
         StartMotion();
     }
 
@@ -591,23 +464,13 @@ public sealed partial class NotchWindow : Window
                      & _hSpring.Step(dt)
                      & _rSpring.Step(dt)
                      & _earSpring.Step(dt)
-                     & _scaleSpring.Step(dt)
-                     & _dragLean.Step(dt);
+                     & _scaleSpring.Step(dt);
 
         double hMin = _mini && !_hoverBoost ? 1 : 12;
         double h = Math.Max(_shapeH < hMin ? 1 : hMin, _hSpring.Value);
         double scale = Math.Max(0.1, _scaleSpring.Value);
         double w = Math.Max(1, _wSpring.Value);
-        double skew = 0;
-        if (_dragLean.Value != 0 || _dragSkew.AngleX != 0)
-        {
-            double leanLimit = Math.Clamp((Width / scale - w) / 2 - MaxEar, 0, 18);
-            double lean = Math.Clamp(_dragLean.Value, -leanLimit, leanLimit);
-            skew = Math.Abs(lean);
-            h = Math.Max(Math.Min(h, hMin), h * (1 - Math.Min(Math.Abs(_dragLean.Value) / 225, 0.08)));
-            _dragSkew.AngleX = Math.Atan(lean / h) * 180 / Math.PI;
-        }
-        double frameWidth = w + 2 * (MaxEar + skew);
+        double frameWidth = w + 2 * MaxEar;
         scale = NotchPlacement.FitScale(scale, frameWidth, _screenWidth);
         EnsureFrameFits(frameWidth * scale, h * scale);
         // X11 can present another frame before the native window reaches its requested width.
@@ -625,7 +488,7 @@ public sealed partial class NotchWindow : Window
 
     void EnsureFrameFits(double shapeWidth, double shapeHeight)
     {
-        // Jelly and interrupted springs can overshoot the target by more than the initial reservation.
+        // Interrupted springs can overshoot the target by more than the initial reservation.
         // Win32 clips the drawing to the hit region, so both the window and the region must fit this frame.
         double width = Math.Ceiling(shapeWidth) + NotchPlacement.WidthPadding;
         double height = Math.Ceiling(shapeHeight) + 2;
@@ -649,7 +512,7 @@ public sealed partial class NotchWindow : Window
         w = Math.Ceiling(w * RenderScaling / 2 - 1e-9) * 2 / RenderScaling;
         double r = Math.Clamp(radius, 0, Math.Min(h, w / 2));
         double e = Math.Clamp(earSize, 0, Math.Min(MaxEar, h - r));
-        // Scale and drag skew are render transforms and don't need new paths or layout.
+        // Scale changes are render transforms and don't need new paths or layout.
         if (_drawnOutline == (w, h, r, e)) return;
         _drawnOutline = (w, h, r, e);
         double x = (BaseWidth - w) / 2;

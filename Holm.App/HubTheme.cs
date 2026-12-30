@@ -1,4 +1,5 @@
-﻿using System;
+// Modified for Holm Local by mschr703 (2026).
+using System;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
@@ -6,11 +7,10 @@ using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Holm.App.Controls;
-using WinNotch.Sharing;
 
 namespace Holm.App;
 
-/// <summary>The look of the Holm window (settings, friends, chat, achievements): dark and rounded, or black and square in the instrument look, like the notch (the WPF app's HubTheme).</summary>
+/// <summary>The look of the Holm Local settings window: dark and rounded, or black and square in the instrument look, like the notch (the WPF app's HubTheme).</summary>
 internal static class HubTheme
 {
     static IBrush B(uint argb) => new SolidColorBrush(Color.FromUInt32(argb)).ToImmutable();
@@ -25,7 +25,7 @@ internal static class HubTheme
         Selected = Look.Aero ? Look.VerticalGradient((0xFFF9FFE3, 0), (0xFFDEF9AD, 0.46),
             (D.SelectedColor, 0.49), (0xFF9CDD57, 1)) : B(D.SelectedColor),
         Line = B(D.LineColor),
-        Dim = B(D.DimColor), Faint = B(D.FaintColor), Accent = Look.Accent, Green = B(0xFF30D158), Red = B(0xFFFF453A), Gold = B(0xFFFFC43D);
+        Dim = B(D.DimColor), Faint = B(D.FaintColor), Accent = Look.Accent, Green = B(0xFF30D158), Red = B(0xFFFF453A);
     public static readonly IBrush ActionFill = Look.Aero
         ? Look.VerticalGradient((Mix(D.Accent, 0xFFFFFFFF, 0.16), 0), (Mix(D.Accent, 0xFFFFFFFF, 0.06), 0.43),
             (Mix(D.Accent, 0xFF000000, 0.18), 0.46), (D.Accent, 1))
@@ -64,54 +64,6 @@ internal static class HubTheme
         BorderBrush = Look.Aero ? B(0x700B5276) : Look.Pick<IBrush?>(Line, null), BorderThickness = new Thickness(Look.Aero ? 1 : Look.Pick(1, 0)),
         Child = icon?.Invoke(Look.Pick(Dim, Brushes.White), size * 0.47) ?? Glyph(glyph, size * 0.47, Look.Pick(Dim, Brushes.White)),
     };
-
-    /// <summary>A round face: a picture, or initials on a color.</summary>
-    public static Border Face(string initials, IBrush fill, double size) => new()
-    {
-        Width = size, Height = size, CornerRadius = new CornerRadius(size / 2), Background = fill, ClipToBounds = true,
-        Child = new TextBlock
-        {
-            Text = initials, FontSize = size * 0.38, FontWeight = FontWeight.SemiBold, Foreground = Look.InkOn(fill),
-            HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
-        },
-    };
-
-    /// <summary>A developer's "Dev" or "Admin" pill beside their name (<see cref="DevRanks"/>); null for everyone else.</summary>
-    public static Border? RankBadge(DevRank rank)
-    {
-        if (rank == DevRank.None) return null;
-        IBrush fill = RankBrush(rank);
-        var badge = new Border
-        {
-            Background = fill, CornerRadius = new CornerRadius(Look.Pick(2, Round(8))), Padding = new Thickness(6, 1, 6, 1),
-            Margin = new Thickness(6, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center,
-            Child = new TextBlock { Text = rank == DevRank.Admin ? L10n.T("Admin") : L10n.T("Dev"), FontSize = 10, FontWeight = FontWeight.Bold, Foreground = Look.InkOn(fill) },
-        };
-        ToolTip.SetTip(badge, rank == DevRank.Admin ? L10n.T("Holm admin, checked by their key") : L10n.T("Holm developer, checked by their key"));
-        return badge;
-    }
-
-    /// <summary>A name with the rank's badge right after it; the name still trims when the line is short.</summary>
-    public static Control WithRank(TextBlock name, DevRank rank)
-    {
-        if (RankBadge(rank) is not { } badge) return name;
-        var line = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), HorizontalAlignment = HorizontalAlignment.Left };
-        Grid.SetColumn(badge, 1);
-        line.Children.Add(name);
-        line.Children.Add(badge);
-        return line;
-    }
-
-    static IBrush RankBrush(DevRank rank) => rank == DevRank.Admin ? Gold : Accent;
-
-    /// <summary>Rings a developer's face in their rank's colour; anyone else's stays as it is.</summary>
-    public static Border Ringed(Border face, DevRank rank)
-    {
-        if (rank == DevRank.None) return face;
-        face.BorderBrush = RankBrush(rank);
-        face.BorderThickness = new Thickness(Math.Max(2, face.Width / 20));
-        return face;
-    }
 
     public static TextBlock Caption(string title) => new()
     {
@@ -155,7 +107,7 @@ internal static class HubTheme
         {
             Foreground = Look.Ink, CaretBrush = Look.Ink, SelectionBrush = Look.Pick(B(0xFF5A5C61), Accent), Background = fill, BorderBrush = border,
             BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(Round(8)), Padding = new Thickness(10, 7), FontSize = 13,
-            Watermark = hint, AcceptsReturn = multiline, TextWrapping = multiline ? TextWrapping.Wrap : TextWrapping.NoWrap, MinHeight = 0,
+            PlaceholderText = hint, AcceptsReturn = multiline, TextWrapping = multiline ? TextWrapping.Wrap : TextWrapping.NoWrap, MinHeight = 0,
         };
         foreach (string state in new[] { "PointerOver", "Focused" })
         {

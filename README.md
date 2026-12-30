@@ -1,90 +1,42 @@
-<p align="center">
-  <img src="docs/icon.png" width="110" height="110" alt="Holm app icon">
-</p>
+# Holm Local
 
-<h1 align="center">Holm</h1>
+A small desktop notch for Windows and Linux, forked from [ademerci/Holm](https://github.com/ademerci/Holm). It shows the time, controls media and volume, and can display how much of your Codex and Claude Code allowances you have used.
 
-<p align="center"><strong>A Dynamic Island-style desktop notch for Windows and Linux.</strong></p>
-<p align="center">Control playback, see what needs your attention, and share files from the top of your screen.</p>
+No Holm account is needed. This fork removes chat, friends, calls, presence, Beam, remote sync, the browser extension and the upstream updater. Both usage integrations start **off**.
 
-<p align="center">
-  <a href="https://github.com/ademerci/Holm/releases/latest"><img src="https://img.shields.io/badge/Download-GitHub-0969DA?style=for-the-badge&amp;logo=github" alt="Download Holm on GitHub"></a>
-  <a href="https://apps.microsoft.com/detail/9NZF994ZPFMH"><img src="https://img.shields.io/badge/Get_it_on-Microsoft_Store-256F70?style=for-the-badge" alt="Get Holm on the Microsoft Store"></a>
-  <a href="https://holmnotch.ch/"><img src="https://img.shields.io/badge/Website-holmnotch.ch-374151?style=for-the-badge" alt="Visit holmnotch.ch"></a>
-</p>
+## Start
 
-<p align="center">
-  <a href="https://github.com/ademerci/Holm/releases/latest"><img src="https://img.shields.io/github/v/release/ademerci/Holm?label=Version&amp;color=0969da" alt="Latest stable Holm version"></a>
-  <a href="#install"><img src="https://img.shields.io/badge/Platform-Windows_%2B_Linux-256F70" alt="Platforms: Windows and Linux"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache_2.0-327247" alt="Apache 2.0 License"></a>
-</p>
+1. Unpack a portable test build into a folder you want to keep. The x64 builds include .NET. Run the `Holm-…-test-build.…` executable. Linux needs a desktop with X11 or XWayland.
+2. Hover at the top of the screen to open the notch. Choose the gear, then **AI usage**. In German, choose **Einstellungen → KI-Nutzung**.
+3. Connect either provider or both. The closed notch shows a percentage next to each ring. Hover a ring for the time windows, reset times and timestamp. Percentages mean **used**. The first active window appears in the closed notch. Older readings dim after 15 minutes. Expired windows disappear.
 
-<p align="center">
-  <a href="#install">Install</a> · <a href="#features">Features</a> · <a href="https://holmnotch.ch/docs/">User guide</a> · <a href="CHANGELOG.md">Release notes</a>
-</p>
+You can also use the clock, timer, reminders, notes, calculator, local file shelf, media player and per-app mixer. Enable download alerts or Bluetooth devices in **Local features**. Autostart, the global shortcut and audio-reactive bars are off by default. The folder button reveals a download in your file manager.
 
-<p align="center">
-  <img src="docs/readme/media.png" width="400" alt="Holm's open notch with album art, a seek bar, and playback controls">
-  <img src="docs/readme/today.png" width="400" alt="Holm's Today view with the clock, weather, a reminder, and a note">
-</p>
+## Where the numbers come from
 
-## Install
+**[Codex](https://developers.openai.com/codex/app-server/)** uses the signed-in Codex CLI. On Windows the app looks for the native executable bundled with the Codex desktop package, then `codex.exe` on PATH. On Linux it looks for `codex` on PATH. The CLI must support `app-server`. Every five minutes while active or on manual refresh, Holm Local starts the CLI over standard input/output and requests `account/rateLimits/read`. The CLI handles sign-in and the connection to OpenAI. Holm keeps the report in memory. An API key or a plan without account limits may give no result.
 
-| Platform | Requirements | How to start |
-| --- | --- | --- |
-| Windows | x64, Windows 10 version 2004 or later, or Windows 11 | Get Holm from the [Microsoft Store](https://apps.microsoft.com/detail/9NZF994ZPFMH), or extract the Windows ZIP and run `Holm.exe`. |
-| Linux | x64, X11 or XWayland | Extract the Linux archive and run `./Holm`. |
+**[Claude Code](https://code.claude.com/docs/en/statusline#rate-limit-usage)** reports limits on its status line after a response on supported plans. Confirming the setup adds a `statusLine` command to Claude Code’s local `settings.json`. Restart Claude Code and send a prompt. Keep the executable in place. The command displays the reported percentages in your terminal and writes a small `claude-usage.json` file. The notch checks this file every 30 seconds. Refreshing the notch cannot force a new reading from Claude.
 
-Both portable builds are available on the [latest GitHub release](https://github.com/ademerci/Holm/releases/latest) and include the .NET runtime. Once Holm is running, move your pointer over the notch at the top of your screen to open it. Right-click the notch to open Settings.
+If you already use a custom status line, Holm Local leaves it alone. Choose **Copy command** to integrate it manually. Have your wrapper read stdin once and pass the same JSON to both commands. Send Holm Local’s output to `/dev/null` (Bash) or `Out-Null` (PowerShell) to keep your current display.
 
-## Features
+To remove the integration before moving or deleting Holm Local, choose **Disconnect** in **AI usage**. It removes its own matching command and deletes the local report. If you wrapped the command yourself, remove that call from your script too.
 
-| Feature | What you can do |
-| --- | --- |
-| Media | Play, pause, skip, seek, and adjust volume. The notch can pick up colours from the album art. |
-| Live updates | See messages, downloads, and battery or connection status at a glance. System integration varies by platform. |
-| Everyday tools | Check the weather and your next reminder, jot down a note, or open clipboard history and the calculator. |
-| Beam and Shelf | Drop files on the notch to send them to friends or nearby devices. Keep files on the Shelf and drag them out when you need them. |
-| Customisation | Rearrange the Start page, show or hide tools, and choose a design and accent colour. |
+## Privacy and updates
 
-## Holm in everyday use
+Settings, notes, reminders, file shelf paths and any Claude report stay in `%LOCALAPPDATA%\HolmLocal` or the `HolmLocal` directory under your Linux configuration directory. The old Holm folder is left alone. There is no built-in updater. See [data handling](SECURITY.md) for what the optional features can access.
 
-- **Skip a track while you work.** The collapsed notch shows what's playing. Hover over it to open the player, skip the track, or turn the volume down, then move your pointer away to return to what you were doing.
-- **Find a download as soon as it finishes.** When a browser download completes, the notch pops out with the file name. Use **Show** to jump to it in your file manager.
-- **Send a file or set it aside.** Drag a PDF onto the notch and choose a nearby device in Beam. If you need the file in another window, drop it on the **Shelf** and drag it back out once that window is open.
+## Build from source
 
-## Screenshots
-
-<p align="center">
-  <img src="docs/readme/beam.png" width="400" alt="Beam with a file drop area and options to receive by QR code or a copied code">
-  <img src="docs/readme/design.png" width="300" alt="Design settings with theme previews including Prism Glass, Frutiger Aero, and Retro 98">
-  <br>
-  <em>Beam sharing and the Design picker</em>
-</p>
-
-## Help and feedback
-
-- Visit the [user guide](https://holmnotch.ch/docs/) for setup, feature guides, and troubleshooting.
-- [Open an issue](https://github.com/ademerci/Holm/issues) to report a bug or suggest a feature. For security reports, follow the [security policy](SECURITY.md).
-
-## Contributing
-
-Holm is built with Avalonia and .NET 10. Install the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0), then build from the repository root.
-
-**Windows**
+Use the .NET 10 SDK on Windows or Linux.
 
 ```sh
-dotnet build Holm.slnx -c Release
+dotnet test Holm.Tests -c Release
+dotnet run --project Holm.App -c Release
 ```
 
-**Linux x64**
+[Cross-platform checks](https://github.com/mschr703/Holm/actions/workflows/cross-platform.yml) build self-contained Windows and Linux test packages, exercise the packaged status line with synthetic data, run the desktop self-test and compare screenshots. Test builds are unsigned. The workflows have read-only repository access and do not publish releases.
 
-```sh
-dotnet build Holm.App/Holm.App.csproj -c Release -r linux-x64
-```
+## Credits
 
-See [AGENTS.md](AGENTS.md) for the architecture, tests, and packaging workflow, and [CONTRIBUTORS.md](CONTRIBUTORS.md) for project credits.
-
-## License
-
-Holm is open source under the [Apache License 2.0](LICENSE): you may use, change and share it, also commercially, as long as you keep the licence and copyright notices and say what you changed. Holm up to 2.9.0 was released under the MIT License (Copyright (c) 2026 ademerci); those releases stay under it. The AI usage rings and Claude limit reading are ported from [Codenotch](https://github.com/vinzdg/codenotch) by Vinz (MIT License).
+Holm Local modifies Holm 2.10.1 by ademerci and [its contributors](CONTRIBUTORS.md). Changes are described in [NOTICE](NOTICE) and [CHANGELOG.md](CHANGELOG.md). The [Apache 2.0 license](LICENSE) applies. The usage rings derive from [Codenotch](https://github.com/vinzdg/codenotch) by Vinz under MIT. See [third-party notices](THIRD-PARTY-NOTICES.txt).

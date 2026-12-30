@@ -1,3 +1,4 @@
+// Modified for Holm Local by mschr703 (2026).
 using System.Linq;
 using WinNotch;
 using Xunit;
@@ -61,7 +62,6 @@ public class DesignTests
     [InlineData("signalbox", true)]
     [InlineData("marginnotes", false)]
     [InlineData("commanddeck", true)]
-    [InlineData(Winter.DesignId, false)]
     public void New_designs_load_from_settings_and_support_readable_JSON_derivatives(string id, bool instrument)
     {
         var saved = Designs.Current(new AppSettings { Design = id });

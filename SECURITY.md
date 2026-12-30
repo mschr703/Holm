@@ -1,46 +1,26 @@
-# Security Policy
+# Holm Local data handling
 
-## Supported versions
-Only the latest release of Holm gets security fixes.
-Please update to the latest version before you report a problem.
+This file describes the changes in the independent Holm Local fork. Review the build and its source before enabling an integration. The limits depend on your provider and may be stale or unavailable.
 
-## Report a vulnerability
-Do not open a public issue for a security problem.
-Report it privately using one of these channels:
+## Local desktop features
 
-- Email: `djordje.mojsilovic@avtoris.studio`
-- GitHub Private Vulnerability Reporting: use the **Security → Advisories → Report a vulnerability** flow on this repository
-- Machine-readable policy: `https://relay.holmnotch.ch/.well-known/security.txt`
+The overlay uses the OS for displays, power, volume controls, active media and fullscreen detection. The mixer can show audio-session names. The file shelf remembers paths. Notes, reminders and settings are local files in plain text. Anyone who can access your user files may be able to read them.
 
-Please include:
-- the Holm version and operating system (Windows or Linux, including version/desktop environment)
-- the component affected (desktop app, relay server, website, or sync rules)
-- the steps to repeat the problem
-- the impact you see
-- a proof of concept, if you have one
+Download monitoring, Bluetooth scanning, the global shortcut, reactive equalizer and autostart are optional. Hiding the notch reserves the shortcut so you can reopen it. The calculator and manual setup can write to the clipboard when you click Copy. The app has no clipboard history. No server, friend list, social profile, presence upload or updater is included.
 
-## What to expect
-- We confirm that we got your report within 14 days.
-- We tell you our plan within 25 days.
-- We fix confirmed problems as fast as we can.
-- We credit you in the release notes, if you want.
+## Provider boundaries
 
-## Scope
-In scope:
-- friend codes, invite codes, and friend requests
-- Beam file transfer (direct, code-based, QR code, Nearby LAN, and PhoneShare)
-- end-to-end encryption of notes, 1:1 chats, group chats, screen streaming, and video calls
-- the Holm relay server (`relay.holmnotch.ch`) and its Security System (Sentinel / TTC / Watch)
-- Account Sync encryption and Firebase Firestore security rules
-- the auto-updater and local dictation/OS integrations
-- the handling of untrusted data from peers and third-party services
+| Integration | Inputs | Retention |
+| --- | --- | --- |
+| [Codex](Holm.Core/CodexUsage.cs) | The installed CLI’s stdio replies to initialization and `account/rateLimits/read` | Numeric quota windows in process memory |
+| [Claude Code](Holm.Core/ClaudeStatus.cs) | Status line JSON passed on stdin by Claude Code | Provider, usage percentages, window durations, report time and reset timestamps in `claude-usage.json` |
 
-Out of scope:
-- problems inside third-party services themselves (e.g. Cloudflare, Firebase, GIPHY, GitHub)
-- attacks that already require full administrative/user-account control of the victim's PC
-- social engineering or denial-of-service flooding against live production infrastructure
+Use a trusted installation of the CLI and keep your PATH under your control. Enabling Codex allows Holm Local to start that program. Codex may contact OpenAI and handles its own authentication. Holm Local does not request a session, send a prompt or open credential files, transcripts or chat databases.
 
-## Safe harbor
-We will not act against you if you test in good faith,
-test only your own installation (or local `wrangler dev` instance of the relay),
-do not access or disrupt data of other people, and report the problem to us privately.
+Claude Code can include other fields such as the working directory in the input it sends to status line programs. The handler extracts only the two rate-limit windows. It never follows a transcript path. Connecting needs your confirmation before writing the `statusLine` property under `CLAUDE_CONFIG_DIR` or `~/.claude`. Custom commands are preserved. Disconnect before moving the executable.
+
+## Local files and removal
+
+Quit via the notch menu. To remove the app, disconnect the providers and turn off autostart first, then remove the unpacked application. You can optionally remove the `HolmLocal` data directory after saving any notes or reminders you want to keep. Removing it will erase those notes and settings. This fork does not import or delete upstream Holm data.
+
+Do not attach real CLI responses, Claude settings or personal configuration files to public bug reports. Reproduce problems with synthetic data where possible.

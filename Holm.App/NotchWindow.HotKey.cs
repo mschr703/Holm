@@ -1,3 +1,4 @@
+// Modified for Holm Local by mschr703 (2026).
 using System;
 using System.Diagnostics;
 using Avalonia.Threading;
@@ -84,20 +85,17 @@ public sealed partial class NotchWindow
         });
     }
 
-    /// <summary>Any peek, message or idle task card on its way: gone, so it can't show over the opening or closing notch.</summary>
+    /// <summary>Any peek or idle task card on its way: gone, so it can't show over the opening or closing notch.</summary>
     void ClearPopOuts()
     {
         _peekTimer.Stop();
         _peekActive = false;
-        _peekMessage = false;
         _volumeTimer.Stop();
         _volumePeek = false;
-        if (_taskVisible && !_busy && _streamOffer == null)
+        if (_taskVisible)
         {
             _taskHide.Stop();
-            _primaryAction = _secondaryAction = _extraAction = null;
-            StopTaskGif();
-            _taskGif = null;
+            _primaryAction = _secondaryAction = null;
             _taskVisible = false;
         }
     }

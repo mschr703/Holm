@@ -1,4 +1,5 @@
-﻿using System;
+// Modified for Holm Local by mschr703 (2026).
+using System;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Layout;
@@ -12,7 +13,7 @@ namespace Holm.App;
 /// <summary>
 /// The sleep timer (the WPF app's MainWindow.Sleep.cs, with SleepTimer.cs linked): pauses the music after 15, 30
 /// or 60 minutes. Set from the moon at the top right of the open notch or from right-click › Sleep timer; the moon
-/// shows the minutes left while it runs. The weather sits beside it while music plays, as in the WPF app.
+/// shows the minutes left while it runs.
 /// </summary>
 public sealed partial class NotchWindow
 {
@@ -23,20 +24,14 @@ public sealed partial class NotchWindow
     readonly MenuItem _menuSleep = new() { Header = L10n.T("Sleep timer") };
     readonly TextBlock _sleepIcon = new() { Text = MoonGlyph, FontFamily = IconFont, FontSize = 13, Foreground = Faint };
     readonly TextBlock _sleepText = new() { FontSize = 10, FontWeight = FontWeight.SemiBold, Foreground = TimerOrange, HorizontalAlignment = HorizontalAlignment.Center, IsVisible = false };
-    readonly StackPanel _mediaWeather = new() { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0, 8, 0), Background = Brushes.Transparent, MinHeight = 30, IsVisible = false, Cursor = new Avalonia.Input.Cursor(Avalonia.Input.StandardCursorType.Hand) };
-    readonly Border _mediaWeatherIcon = new() { VerticalAlignment = VerticalAlignment.Center };
-    readonly TextBlock _mediaWeatherTemp = new() { FontSize = 13, FontWeight = FontWeight.SemiBold, Margin = new Thickness(5, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
     NotchButton _sleepBtn = null!;
 
-    /// <summary>The right end of the tool row: the weather while music plays, and the moon.</summary>
+    /// <summary>The right end of the tool row: the moon and sleep timer.</summary>
     long _sleepMenuClosedAt; // the WPF app's MenuToggle: a second click on the button closes its menu
 
     Control BuildToolRowRight()
     {
         _sleepTick.Tick += (_, _) => { _sleepTick.Stop(); OnSleepTick(); };
-        _mediaWeather.Children.Add(_mediaWeatherIcon);
-        _mediaWeather.Children.Add(_mediaWeatherTemp);
-        _mediaWeather.PointerReleased += ChoosePlaceOnClick;
         _sleepBtn = new NotchButton(_sleepIcon) { Width = 30, Height = 30 };
         ToolTip.SetTip(_sleepBtn, L10n.T("Sleep timer"));
         var menu = new ContextMenu();
@@ -63,7 +58,6 @@ public sealed partial class NotchWindow
         moon.Children.Add(_sleepBtn);
         moon.Children.Add(_sleepText);
         var right = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top };
-        right.Children.Add(_mediaWeather);
         right.Children.Add(moon);
         return right;
     }
@@ -158,17 +152,5 @@ public sealed partial class NotchWindow
             ShowSleep();
         };
         _menuSleep.Items.Add(button);
-    }
-
-    /// <summary>The temperature beside the moon while music plays (the clock's weather is hidden then).</summary>
-    void RefreshMediaWeather()
-    {
-        var weather = _settings.Weather ? _weather : null;
-        _mediaWeather.IsVisible = weather != null && _settings.MediaControls && _info != null && !_choosingPlace;
-        if (weather == null) return;
-        _mediaWeatherIcon.Child = WeatherIcons.Make(weather.Kind, weather.IsDay, 16, Look.Ink);
-        _mediaWeatherTemp.Text = weather.Degrees;
-        ToolTip.SetTip(_mediaWeather, $"{weather.Summary} · {_settings.WeatherPlace}" +
-            (weather.RainNote != null ? $"\n{weather.RainNote}" : "") + "\nClick to change location");
     }
 }

@@ -1,4 +1,5 @@
-﻿using System;
+// Modified for Holm Local by mschr703 (2026).
+using System;
 using System.Linq;
 using Avalonia;
 using Avalonia.Controls;
@@ -18,11 +19,11 @@ namespace Holm.App;
 /// type into may take the keyboard: the notch otherwise never takes focus from your app, so it does that only while
 /// you click into a text field, and gives it back as soon as you click elsewhere or the notch closes.
 ///
-/// Notes, reminders, the calculator, the clipboard history, the mixer and the colour picker, in the WPF app's order.
+/// Notes, reminders, calculator, per-app volume and usage.
 /// </summary>
 public sealed partial class NotchWindow
 {
-    enum Tool { None, Notes, Reminders, Calculator, Search, Totp, Clipboard, Mixer, Ai, Beam }
+    enum Tool { None, Notes, Reminders, Calculator, Mixer, Ai }
 
     static readonly IBrush ToolLit = Look.InkA(0x29);
 
@@ -32,7 +33,7 @@ public sealed partial class NotchWindow
     };
     Control _toolBarLayout = null!;
     readonly Grid _toolPage = new() { IsVisible = false };
-    NotchButton _notesToolBtn = null!, _remindersToolBtn = null!, _calculatorToolBtn = null!, _chatsToolBtn = null!, _settingsToolBtn = null!;
+    NotchButton _notesToolBtn = null!, _remindersToolBtn = null!, _calculatorToolBtn = null!, _settingsToolBtn = null!;
     Tool _tool;
     bool _typing;
     bool _typingUntouched; // the field took the keyboard when its tool opened and nothing was typed yet
@@ -116,25 +117,12 @@ public sealed partial class NotchWindow
         _notesToolBtn = ToolButton(L10n.T("Notes"), "", Tool.Notes, L10n.T("Notes"));
         _remindersToolBtn = ToolButton(L10n.T("Reminders"), BellGlyph, Tool.Reminders, L10n.T("Reminders"));
         _calculatorToolBtn = ToolButton(L10n.T("Calc"), "", Tool.Calculator, L10n.T("Calculator"));
-        _searchToolBtn = ToolButton(L10n.T("Search"), "", Tool.Search, L10n.T("Search the web"));
-        _chatsToolBtn = ToolWord(L10n.T("Chats"), "\uE8BD");
-        ToolTip.SetTip(_chatsToolBtn, L10n.T("Chats"));
-        _chatsToolBtn.Click += () =>
-        {
-            CloseFromInside();
-            Dispatcher.UIThread.Post(() => OpenChat(null), DispatcherPriority.Background);
-        };
-        _toolBar.Children.Add(_chatsToolBtn);
-        _totpToolBtn = ToolButton(L10n.T("2FA"), TotpGlyph, Tool.Totp, L10n.T("Authenticator"));
-        _beamToolBtn = ToolButton("Beam", "", Tool.Beam, L10n.T("Beam: send and receive files"));
-        _clipboardToolBtn = ToolButton(L10n.T("Clipboard"), ClipboardGlyph, Tool.Clipboard, L10n.T("Clipboard history"));
         _mixerToolBtn = ToolButton(L10n.T("Mixer"), MixerGlyph, Tool.Mixer, L10n.T("Volume per app"));
         _aiToolBtn = ToolWord(L10n.T("AI"), AiUsageIcon(Look.Aero ? Look.Ink : Dim, 14));
         ToolTip.SetTip(_aiToolBtn, L10n.T("AI usage"));
         _aiToolBtn.Click += () => ToggleTool(Tool.Ai);
         _toolBar.Children.Add(_aiToolBtn);
         _aiToolBtn.IsVisible = false;
-        BuildColorPickerButton();
         _settingsToolBtn = ToolWord(L10n.T("Settings"), "");
         ToolTip.SetTip(_settingsToolBtn, L10n.T("Settings"));
         _settingsToolBtn.Click += () => Dispatcher.UIThread.Post(OpenSettings, DispatcherPriority.Background);
@@ -160,7 +148,7 @@ public sealed partial class NotchWindow
         }
         if (!Look.Instrument)
         {
-            // The icons in the middle of the row, between the clock and the weather and never under them (they'd take
+            // The icons in the middle of the row, between the clock and sleep timer and never under them (they'd take
             // the icons' clicks): both sides as wide as the wider one, and with too little room the icons shrink.
             row.ColumnDefinitions = new ColumnDefinitions
             {
@@ -185,7 +173,7 @@ public sealed partial class NotchWindow
 
     /// <summary>
     /// The tool words sit top right, opposite the clock. With music, the header holds the small clock on the left and
-    /// the weather and sleep timer on the right. The words take a row of their own under the clock, left-aligned.
+    /// the sleep timer on the right. The words take a row of their own under the clock, left-aligned.
     /// </summary>
     void PlaceToolBar(bool ownRow)
     {
@@ -193,7 +181,7 @@ public sealed partial class NotchWindow
         Grid.SetColumn(_toolBarLayout, ownRow ? 0 : 1);
         Grid.SetColumnSpan(_toolBarLayout, ownRow ? 3 : 1);
         _toolBarLayout.HorizontalAlignment = ownRow ? HorizontalAlignment.Left : HorizontalAlignment.Right;
-        _toolBarLayout.Margin = ownRow ? new Thickness(-4, 10, 0, 0) : new Thickness(VerityHome ? VeritySeat : 8, 0, 4, 0);
+        _toolBarLayout.Margin = ownRow ? new Thickness(-4, 10, 0, 0) : new Thickness(8, 0, 4, 0);
     }
 
     /// <summary>The pages that take home's place.</summary>
@@ -238,12 +226,8 @@ public sealed partial class NotchWindow
         _toolPage.Children.Add(_notesPage);
         _toolPage.Children.Add(BuildRemindersPage());
         _toolPage.Children.Add(_calculatorPage);
-        _toolPage.Children.Add(BuildSearchPage());
-        _toolPage.Children.Add(BuildTotpPage());
-        _toolPage.Children.Add(BuildClipboardPage());
         _toolPage.Children.Add(BuildMixerPage());
         _toolPage.Children.Add(_aiPage);
-        _toolPage.Children.Add(BuildBeamPage());
         Deactivated += (_, _) => OnDeactivated();
         RefreshToolBar();
         return _toolPage;
@@ -255,12 +239,8 @@ public sealed partial class NotchWindow
         (_notesPage, _notesToolBtn, Tool.Notes),
         (_remindersPage, _remindersToolBtn, Tool.Reminders),
         (_calculatorPage, _calculatorToolBtn, Tool.Calculator),
-        (_searchPage, _searchToolBtn, Tool.Search),
-        (_totpPage, _totpToolBtn, Tool.Totp),
-        (_clipboardPage, _clipboardToolBtn, Tool.Clipboard),
         (_mixerPage, _mixerToolBtn, Tool.Mixer),
         (_aiPage, _aiToolBtn, Tool.Ai),
-        (_beamPage, _beamToolBtn, Tool.Beam),
     };
 
     /// <summary>Opens a tool's page, or goes back home when it is open already.</summary>
@@ -276,7 +256,6 @@ public sealed partial class NotchWindow
         Tool.Notes => _notesBox,
         Tool.Reminders => _reminderBox,
         Tool.Calculator => _settings.CalculatorKeypad ? null : _calcBox,
-        Tool.Search => _searchBox,
         _ => null,
     };
 
@@ -301,13 +280,9 @@ public sealed partial class NotchWindow
             if (match) activePage = page;
         }
         if (tool != Tool.Mixer) HideMixer();
-        if (tool != Tool.Totp) _totpTick.Stop();
         if (tool == Tool.Notes) ShowNotes();
         else if (tool == Tool.Reminders) ShowRemindersPage();
         else if (tool == Tool.Calculator) ShowCalculator();
-        else if (tool == Tool.Search) ShowSearchPage();
-        else if (tool == Tool.Totp) ShowTotpPage();
-        else if (tool == Tool.Clipboard) ShowClipboardPage();
         else if (tool == Tool.Mixer) ShowMixerPage();
         else if (tool == Tool.Ai)
         {
@@ -328,14 +303,8 @@ public sealed partial class NotchWindow
         _notesToolBtn.IsVisible = _settings.Notes && !_home.IsToolHidden(HomeLayout.Notes);
         _remindersToolBtn.IsVisible = _settings.Reminders && !_home.IsToolHidden(HomeLayout.Reminders);
         _calculatorToolBtn.IsVisible = _settings.Calculator && !_home.IsToolHidden(HomeLayout.Calculator);
-        _searchToolBtn.IsVisible = _settings.WebSearch && !_home.IsToolHidden(HomeLayout.Search);
-        _chatsToolBtn.IsVisible = !_home.IsToolHidden(HomeLayout.Chats);
-        _totpToolBtn.IsVisible = _settings.Totp && !_home.IsToolHidden(HomeLayout.Totp);
-        _beamToolBtn.IsVisible = _settings.Beam && !_home.IsToolHidden(HomeLayout.Beam);
-        _clipboardToolBtn.IsVisible = _settings.ClipboardHistory && !_home.IsToolHidden(HomeLayout.Clipboard);
         _mixerToolBtn.IsVisible = _settings.AppVolume && !_home.IsToolHidden(HomeLayout.Mixer);
         _aiToolBtn.IsVisible = _settings.AiUsage && !_home.IsToolHidden(HomeLayout.Ai);
-        _colorPickerBtn.IsVisible = _settings.ColorPicker && !_home.IsToolHidden(HomeLayout.ColorPicker);
         _settingsToolBtn.IsVisible = !_home.IsToolHidden(HomeLayout.Settings);
         foreach (var (_, button, which) in ToolPages())
         {
@@ -344,12 +313,10 @@ public sealed partial class NotchWindow
                 ShowTool(Tool.None);
         }
         _toolBar.IsVisible = _toolBar.Children.Any(button => button.IsVisible);
-        // Leave room beside a full toolbar for the clock, weather and Verity.
-        bool crowded = _toolBar.Children.Count(button => button.IsVisible) > 9;
         foreach (var button in _toolBar.Children.OfType<NotchButton>())
         {
-            if (!Look.Instrument) button.Margin = new Thickness(crowded ? 0 : 2, 0);
-            else if (button.Child is TextBlock label) label.Margin = new Thickness(crowded ? 2 : 4, 0);
+            if (!Look.Instrument) button.Margin = new Thickness(2, 0);
+            else if (button.Child is TextBlock label) label.Margin = new Thickness(4, 0);
         }
     }
 
@@ -380,7 +347,6 @@ public sealed partial class NotchWindow
         if (text == _settings.NoteText) return;
         _settings.NoteText = text;
         _settings.Save();
-        if (text.Trim().Length > 0 && _achievements?.Value(AchievementBook.Notes) == 0) Achieve(AchievementBook.Notes);
     }
 
     // ───────────── calculator ─────────────

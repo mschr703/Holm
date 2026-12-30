@@ -1,4 +1,5 @@
-﻿using System;
+// Modified for Holm Local by mschr703 (2026).
+using System;
 using System.Globalization;
 using Avalonia;
 using Avalonia.Animation;
@@ -112,7 +113,7 @@ public sealed partial class NotchWindow
     readonly TextBlock _shuffleIcon = new() { Text = "", FontFamily = IconFont, FontSize = 14 };
     readonly TextBlock _repeatIcon = new() { Text = "", FontFamily = IconFont, FontSize = 14 };
     NotchButton _playBtn = null!, _prevBtn = null!, _nextBtn = null!, _shuffleBtn = null!, _repeatBtn = null!;
-    /// <summary>The player's top: cover, song and, in the last column, Verity while music shows.</summary>
+    /// <summary>The player's top: cover and track details.</summary>
     readonly Grid _mediaHead = new() { ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto") };
     readonly TextBlock _clockBig = new DotTextBlock { FontFamily = DisplayFont, FontSize = 40, FontWeight = FontWeight.Light, Margin = new Thickness(0, -5, 0, 0) };
     readonly TextBlock _volIcon = new() { Text = "\uE995", FontFamily = IconFont, FontSize = 14, Foreground = Dim };
@@ -186,9 +187,9 @@ public sealed partial class NotchWindow
             _islandContent.Children.Add(view);
         }
 
-        _live.Tick += (_, _) => { UpdateLive(); UpdateBigClock(); UpdateWinter(); };
+        _live.Tick += (_, _) => { UpdateLive(); UpdateBigClock(); };
         // ReadPower: a safety net for a missed battery event (Linux without UPower, a skipped Windows notification).
-        _minute.Tick += (_, _) => { UpdateClock(); UpdateWinter(); ShowIdleStatus(); ShowVerity(); ReadPower(); ScheduleMinute(); };
+        _minute.Tick += (_, _) => { UpdateClock(); ShowIdleStatus(); ReadPower(); ScheduleMinute(); };
     }
 
     void BuildExpanded()
@@ -245,7 +246,6 @@ public sealed partial class NotchWindow
         _mediaPanel.Children.Add(head);
         _mediaPanel.Children.Add(_progressRow);
         _mediaPanel.Children.Add(controls);
-        BuildLyrics();
 
         // No music: time and date stay at the top of home.
         var clockHeader = _clockHeader = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto") };
@@ -254,10 +254,6 @@ public sealed partial class NotchWindow
         clockStack.Children.Add(_dateText);
         clockHeader.Children.Add(clockStack);
         _clockPanel.Children.Add(clockHeader);
-        BuildWeather(clockHeader);
-        BuildSky(clockStack);
-        clockStack.Children.Add(_winterCountdown);
-        clockStack.Children.Add(_winterVillage);
         BuildClockView(clockStack);
 
         // The sections of home; the rows of the others join them later (the constructor), and ApplyHomeLayout puts
@@ -273,7 +269,6 @@ public sealed partial class NotchWindow
         var sound = _soundPanel = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
         sound.Children.Add(muteBtn);
         sound.Children.Add(_volSlider);
-        BuildAiButton(sound);
         BuildOutputButtons(sound);
         var bottom = _statusRow = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto") };
         Grid.SetColumn(sound, 1);
@@ -303,7 +298,7 @@ public sealed partial class NotchWindow
 
     void UpdateClock()
     {
-        var now = WinterNow;
+        var now = DateTime.Now;
         string time = now.ToString("HH:mm");
         bool turnedOver = _clockBig.Text != null && _clockBig.Text != time && _state == NotchState.Expanded && !_shapeAnimating;
         _idleClock.Text = time;
@@ -332,7 +327,7 @@ public sealed partial class NotchWindow
 
     void RefreshHomePlayer()
     {
-        bool media = _settings.MediaControls && _info != null && !_choosingPlace;
+        bool media = _settings.MediaControls && _info != null;
         if (_mediaPanel.IsVisible != media)
         {
             _mediaPanel.IsVisible = media;
@@ -352,8 +347,7 @@ public sealed partial class NotchWindow
         _compactArt.Background = ArtBrush(info?.Art);
         RefreshBigClockMedia();
         if (_clockViewOpen) RefreshBigClockStyle();
-        RefreshMediaWeather();
-        if (info == null) { RefreshLyricsForTrack(); UpdateClock(); return; }
+        if (info == null) { UpdateClock(); return; }
 
         RefreshMediaColors(info);
 
@@ -377,10 +371,18 @@ public sealed partial class NotchWindow
         _nextBtn.IsEnabled = info.CanNext;
         _progressRow.IsVisible = info.Duration > TimeSpan.FromSeconds(1);
         _progress.IsInteractive = info.CanSeek;
-        RefreshLyricsForTrack();
         UpdateLive();
     }
 
+    void RefreshMediaColors(MediaInfo info)
+    {
+        IBrush accent = Look.Current.Wash ? new SolidColorBrush(info.Accent).ToImmutable() : Look.Accent;
+        foreach (var bar in _bars) bar.Fill = accent;
+        _progress.Fill = accent;
+        if (!Look.Current.Wash) _volSlider.Fill = accent;
+        _shuffleIcon.Foreground = info.Shuffle == true ? accent : Faint;
+        _repeatIcon.Foreground = info.Repeat is 1 or 2 ? accent : Faint;
+    }
     void UpdateLive()
     {
         if (_info is { } info && _progressRow.IsVisible && !_progress.IsDragging)
@@ -418,7 +420,6 @@ public sealed partial class NotchWindow
     /// <summary>The volume changed, by a key, another app or us: the open notch follows, the closed one shows it for a moment.</summary>
     void OnVolumeChanged(float level, bool muted)
     {
-        VerityHearsVolume(level, muted);
         if (_state == NotchState.Expanded && _volSlider.IsEffectivelyVisible) { ReadVolume(); return; }
 
         var fill = _info?.IsPlaying == true ? _progress.Fill : Look.Ink;
@@ -498,7 +499,7 @@ public sealed partial class NotchWindow
     void UpdateBackdrop()
     {
         // The instrument look keeps the notch black: the cover shows in its own square, never washed over the notch.
-        var wanted = Look.Current.Wash && _info is { Backdrop: { } art } info && (info.IsPlaying || _state == NotchState.Expanded) ? art : null;
+        var wanted = _settings.MediaControls && Look.Current.Wash && _info is { Backdrop: { } art } info && (info.IsPlaying || _state == NotchState.Expanded) ? art : null;
         if (ReferenceEquals(wanted, _shownBackdrop)) return;
         _shownBackdrop = wanted;
         if (!_settings.Animations)

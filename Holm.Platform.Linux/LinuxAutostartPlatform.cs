@@ -1,3 +1,4 @@
+// Modified for Holm Local by mschr703 (2026).
 using System;
 using System.IO;
 using System.Linq;
@@ -21,7 +22,7 @@ public sealed class LinuxAutostartPlatform : IAutostartPlatform
     {
         string config = Environment.GetEnvironmentVariable("XDG_CONFIG_HOME") is { Length: > 0 } c
             ? c : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".config");
-        return Path.Combine(config, "autostart", "holm.desktop");
+        return Path.Combine(config, "autostart", "holm-local.desktop");
     }
 
     public bool CanChange => true;
@@ -53,7 +54,7 @@ public sealed class LinuxAutostartPlatform : IAutostartPlatform
     internal static string Entry(string[] command) => string.Join("\n",
         "[Desktop Entry]",
         "Type=Application",
-        "Name=Holm",
+        "Name=Holm Local",
         "Comment=The notch at the top of the screen",
         "Exec=" + Exec(command),
         "Terminal=false",

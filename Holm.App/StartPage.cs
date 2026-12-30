@@ -1,3 +1,4 @@
+// Modified for Holm Local by mschr703 (2026).
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -147,14 +148,14 @@ sealed class StartPage : HubView
         HomeLayout.Tools => (L10n.T("Tool bar"), L10n.T("Quick tools and sleep timer."), "", Color.FromRgb(0x5E, 0x5C, 0xE6)),
         HomeLayout.Main => (L10n.T("Player and clock"), L10n.T("Shows the clock when music stops."), "", Color.FromRgb(0xFF, 0x37, 0x5F)),
         HomeLayout.Today => (L10n.T("Reminder and note"), L10n.T("Visible when music stops."), "", Color.FromRgb(0xFF, 0x9F, 0x0A)),
-        HomeLayout.Live => ("Activity", L10n.T("Messages, transfers, calls and timers."), "", Color.FromRgb(0x34, 0xC7, 0x59)),
+        HomeLayout.Live => (L10n.T("Activity"), L10n.T("Downloads and timers."), "", Color.FromRgb(0x34, 0xC7, 0x59)),
         HomeLayout.Shelf => (L10n.T("Shelf"), L10n.T("Files saved for later."), "", Color.FromRgb(0x8E, 0x8E, 0x93)),
         _ => (L10n.T("Battery and volume"), L10n.T("Bluetooth and audio controls."), "", Color.FromRgb(0x0A, 0x84, 0xFF)),
     };
 
     static string SwapTip(string section) => section switch
     {
-        HomeLayout.Main => L10n.T("Swap sides: the weather left of the clock, the cover right of the title"),
+        HomeLayout.Main => L10n.T("Move the clock and album cover to the right"),
         HomeLayout.Today => L10n.T("Swap sides: the note first"),
         _ => L10n.T("Swap sides: the volume on the left"),
     };
@@ -468,12 +469,7 @@ sealed class StartPage : HubView
                 clock.Children.Add(new TextBlock { Text = "09:41", FontFamily = Fonts.Display, FontSize = 20, FontWeight = FontWeight.Light, Foreground = ink, HorizontalAlignment = clock.HorizontalAlignment });
                 clock.Children.Add(Bar(58, 4, faint, clock.HorizontalAlignment, new Thickness(0, 2, 0, 0)));
                 Grid.SetColumn(clock, swapped ? 1 : 0);
-                var weather = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 4, 0, 0), HorizontalAlignment = swapped ? HorizontalAlignment.Left : HorizontalAlignment.Right };
-                weather.Children.Add(new TextBlock { Text = "", FontFamily = Fonts.Icons, FontSize = 11, Foreground = ink, VerticalAlignment = VerticalAlignment.Center });
-                weather.Children.Add(new TextBlock { Text = "18°", FontSize = 12, FontWeight = FontWeight.Light, Foreground = ink, Margin = new Thickness(4, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center });
-                Grid.SetColumn(weather, swapped ? 0 : 1);
                 grid.Children.Add(clock);
-                grid.Children.Add(weather);
                 return grid;
             }
             case HomeLayout.Today:

@@ -1,92 +1,27 @@
-# A dev prerelease of the cross-platform rewrite (Windows and Linux), for testing only. Started by writing a new
-# <version>.<n> (e.g. 1.13.0.1) into docs/cross-platform/dev-release-version.txt on the dev branch; the release and
-# its tag dev-v<version>.<n> are made here. The WPF app's updater asks for the latest release, which never is a
-# prerelease, so nobody gets this build without picking it.
-name: Dev release
+# Modified for Holm Local. No secrets, tags, external deployments or release uploads.
+name: Check development build
 
 on:
-  push:
-    branches: ["dev"]
-    paths: ["docs/cross-platform/dev-release-version.txt"]
+  workflow_dispatch:
 
 permissions:
   contents: read
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
-  build:
+  test:
     strategy:
-      fail-fast: true
+      fail-fast: false
       matrix:
         include:
           - os: windows-latest
             rid: win-x64
           - os: ubuntu-latest
             rid: linux-x64
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 30
-    env:
-      RID: ${{ matrix.rid }}
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
-
-      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4.3.1
-        with:
-          dotnet-version: "10.0.x"
-
-      - name: Test
-        shell: bash
-        run: |
-          filter="Category!=Local&Category!=Online&Category!=Manual"
-          if [ "$RUNNER_OS" != "Windows" ]; then filter="$filter&FullyQualifiedName!~UpdateInstallerTests"; fi
-          dotnet test Holm.Tests -c Release --filter "$filter"
-
-      # Self-contained, one file (AGENTS.md); test builds are named Holm-<version>-test-build.<n>, never Holm.exe.
-      - name: Publish
-        shell: bash
-        run: |
-          tag=$(tr -d '[:space:]' < docs/cross-platform/dev-release-version.txt)   # 1.13.0.1
-          [[ "$tag" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]] || { echo "::error::dev-release-version.txt must contain x.y.z.n"; exit 1; }
-          version="${tag%.*}"; build="${tag##*.}"
-          dotnet publish Holm.App -c Release -r "$RID" --self-contained -p:PublishSingleFile=true -p:PublishReadyToRun=true -p:DebugType=none -o out
-          mkdir release
-          if [ "$RID" = "win-x64" ]; then
-            mv out/Holm.App.exe "release/Holm-$version-test-build.$build.exe"
-          else
-            mv out/Holm.App "release/Holm-$version-test-build.$build-linux-x64"
-            chmod +x "release/Holm-$version-test-build.$build-linux-x64"
-          fi
-          ls -l release
-
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
-        with:
-          name: release-${{ matrix.rid }}
-          path: release/
-
-  release:
-    needs: build
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
-
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
-        with:
-          pattern: release-*
-          path: release
-          merge-multiple: true
-
-      - name: Publish the prerelease
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          tag=$(tr -d '[:space:]' < docs/cross-platform/dev-release-version.txt)
-          [[ "$tag" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]] || { echo "::error::dev-release-version.txt must contain x.y.z.n"; exit 1; }
-          version="${tag%.*}"; build="${tag##*.}"
-          # Every build is for Windows and Linux (AGENTS.md): without both files nothing is published.
-          for f in "Holm-$version-test-build.$build.exe" "Holm-$version-test-build.$build-linux-x64"; do
-            test -s "release/$f" || { echo "::error::release/$f is missing: a dev release must hold the Windows and the Linux build"; exit 1; }
-          done
-          if gh release view "dev-v$tag" >/dev/null 2>&1; then echo "dev-v$tag exists already"; exit 1; fi
-          gh release create "dev-v$tag" release/* --prerelease --latest=false --target "$GITHUB_SHA" \
-            --title "Holm $tag (alpha, for testing)" --notes-file docs/cross-platform/DEV-RELEASE.md
+    uses: ./.github/workflows/build-test.yml
+    with:
+      os: ${{ matrix.os }}
+      rid: ${{ matrix.rid }}

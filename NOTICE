@@ -1,0 +1,17 @@
+Holm Local
+Based on Holm 2.10.1 by ademerci and contributors.
+https://github.com/ademerci/Holm/commit/575524cac9b09bf85e5816e0dd70369c7547bafd
+
+Holm Local modifications by mschr703, 2026.
+https://github.com/mschr703/Holm
+
+This is an independent fork. The changes remove the social and cloud services,
+file sharing, update installer and other integrations. The desktop UI, platform
+services, settings, translations, automated checks and documentation have been
+adapted. Usage reporting now uses Codex app-server and Claude Code's status
+line, with a choice for each provider.
+
+Holm versions up to 2.9.0 were distributed under the MIT license.
+Copyright (c) 2026 ademerci. The parent revision of this fork uses Apache 2.0.
+The usage rings derive from Codenotch, Copyright (c) 2026 Vinz.
+See LICENSE, CONTRIBUTORS.md and THIRD-PARTY-NOTICES.txt.

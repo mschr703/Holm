@@ -1,3 +1,4 @@
+<!-- Modified for Holm Local by mschr703 (2026). -->
 <Project Sdk="Microsoft.NET.Sdk">
 
   <!-- The Linux backend: X11, D-Bus (MPRIS, UPower, BlueZ) and PulseAudio/PipeWire behind the interfaces of
@@ -11,7 +12,6 @@
 
   <ItemGroup>
     <!-- The versions Avalonia already brings along for its own Linux support: no second copy in the app. -->
-    <PackageReference Include="SkiaSharp" Version="3.119.4" />
     <PackageReference Include="Tmds.DBus.Protocol" Version="0.94.1" />
   </ItemGroup>
 

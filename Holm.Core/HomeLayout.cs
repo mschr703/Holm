@@ -1,3 +1,4 @@
+// Modified for Holm Local by mschr703 (2026).
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -16,14 +17,13 @@ internal sealed class HomeLayout
     public const string Tools = "tools", Main = "main", Today = "today", Live = "live", Shelf = "shelf", Status = "status";
 
     // The tools in the bar.
-    public const string Notes = "notes", Reminders = "reminders", Calculator = "calculator", Chats = "chats",
-        Totp = "totp", Clipboard = "clipboard", Mixer = "mixer", Ai = "ai", ColorPicker = "color", Beam = "beam", Search = "search", Settings = "settings";
+    public const string Notes = "notes", Reminders = "reminders", Calculator = "calculator", Mixer = "mixer", Ai = "ai", Settings = "settings";
 
     /// <summary>The sections from top to bottom as Holm shows them unless you move them.</summary>
     public static readonly IReadOnlyList<string> UsualSections = new[] { Tools, Main, Today, Live, Shelf, Status };
 
     /// <summary>The tools from left to right as Holm shows them unless you move them.</summary>
-    public static readonly IReadOnlyList<string> UsualTools = new[] { Notes, Reminders, Calculator, Search, Chats, Totp, Clipboard, Mixer, Ai, ColorPicker, Beam, Settings };
+    public static readonly IReadOnlyList<string> UsualTools = new[] { Notes, Reminders, Calculator, Mixer, Ai, Settings };
 
     /// <summary>
     /// What you can hide: the tool bar, the two cards, and the battery and volume. The player and clock always shows;
@@ -31,7 +31,7 @@ internal sealed class HomeLayout
     /// </summary>
     public static readonly IReadOnlyList<string> CanHide = new[] { Tools, Today, Status };
 
-    /// <summary>What has two sides that can swap: the clock and the weather (the cover and the title), the two cards, the batteries and the volume.</summary>
+    /// <summary>What has two sides that can swap: the clock alignment (the cover and the title), the two cards, the batteries and the volume.</summary>
     public static readonly IReadOnlyList<string> CanSwap = new[] { Main, Today, Status };
 
     public static readonly HomeLayout Usual = new(UsualSections, Array.Empty<string>(), Array.Empty<string>(), UsualTools, Array.Empty<string>());

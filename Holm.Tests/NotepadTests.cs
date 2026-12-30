@@ -1,3 +1,4 @@
+// Modified for Holm Local by mschr703 (2026).
 using System.Text.Json;
 
 namespace WinNotch.Tests;
@@ -42,11 +43,11 @@ public class NotepadTests
     [Fact]
     public void Settings_from_before_notes_still_load()
     {
-        var old = JsonSerializer.Deserialize<AppSettings>("{\"Animations\":false,\"TeamsMessages\":true,\"Scale\":1.15}")!;
+        var old = JsonSerializer.Deserialize<AppSettings>("{\"Animations\":false,\"Scale\":1.15}")!;
         Assert.False(old.Animations);
         Assert.True(old.Notes);
         Assert.True(old.SleepTimer);
-        Assert.True(old.PauseForCalls);
+        Assert.False(old.CodexUsage);
         Assert.Equal("", old.NoteText);
     }
 }

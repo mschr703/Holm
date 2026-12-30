@@ -1,3 +1,4 @@
+// Modified for Holm Local by mschr703 (2026).
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -73,7 +74,7 @@ public sealed class WindowsAppVolumePlatform : IAppVolumePlatform
     }
 
     /// <summary>The program's own icon at <paramref name="size"/> pixels, as straight BGRA.</summary>
-    static ScreenImage? IconPixels(string exe, int size)
+    static IconBitmap? IconPixels(string exe, int size)
     {
         IntPtr icon = IntPtr.Zero;
         try
@@ -92,7 +93,7 @@ public sealed class WindowsAppVolumePlatform : IAppVolumePlatform
                 bool hasAlpha = false;
                 for (int i = 3; i < bgra.Length && !hasAlpha; i += 4) hasAlpha = bgra[i] != 0;
                 if (!hasAlpha) for (int i = 3; i < bgra.Length; i += 4) bgra[i] = 0xFF;
-                return new ScreenImage(size, size, bgra);
+                return new IconBitmap(size, size, bgra);
             }
             finally
             {

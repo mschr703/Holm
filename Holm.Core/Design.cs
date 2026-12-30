@@ -1,3 +1,4 @@
+// Modified for Holm Local by mschr703 (2026).
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -90,7 +91,7 @@ internal static class Designs
         new() { Id = "classic", Name = "Classic", Description = "Holm as it always was: black, round, the cover's colours", Toggle = 0xFF30D158 },
         new()
         {
-            Id = Winter.DesignId, Name = "Festive", Description = "Midnight-blue surfaces and frosted accents",
+            Id = "festive", Name = "Festive", Description = "Midnight-blue surfaces and frosted accents",
             Fill = new[] { 0xFF20394Fu, 0xFF111B2Du }, Ink = 0xFFF3F8FF, Accent = 0xFFB7E5F4, Toggle = 0xFF86CFAF,
             Edge = 0xFF36556D, EdgeWidth = 1, Panel = 0xFF142235, Sidebar = 0xFF101B2B, Card = 0xFF20324A,
             Selected = 0xFF304C63, Line = 0xFF3C5369, Dim = 0xFFB5C6D8, Faint = 0xFF96AAC2,

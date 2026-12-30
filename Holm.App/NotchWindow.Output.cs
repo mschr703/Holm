@@ -1,3 +1,4 @@
+// Modified for Holm Local by mschr703 (2026).
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -43,7 +44,7 @@ public sealed partial class NotchWindow
         _refreshingOutputButtons = true;
         try
         {
-            try { _radioOn = await _bluetoothPlatform.RadioAsync(); } catch { _radioOn = null; }
+            try { _radioOn = _settings.BluetoothBatteries ? await _bluetoothPlatform.RadioAsync() : null; } catch { _radioOn = null; }
             if (!_opened) return;
             bool outputWasVisible = _outputBtn.IsVisible, radioWasVisible = _bluetoothBtn.IsVisible;
             RefreshOutput();
@@ -57,7 +58,7 @@ public sealed partial class NotchWindow
 
     void ShowBluetoothState()
     {
-        _bluetoothBtn.IsVisible = _radioOn != null;
+        _bluetoothBtn.IsVisible = _settings.BluetoothBatteries && _radioOn != null;
         if (_radioOn == null) return;
         _bluetoothIcon.Foreground = _radioOn == true ? Dim : Faint;
         ToolTip.SetTip(_bluetoothBtn, _radioOn == true ? "Bluetooth" : L10n.T("Bluetooth is off"));
@@ -126,13 +127,6 @@ public sealed partial class NotchWindow
             menu.Items.Add(new Separator());
             if (paired.Count == 0) menu.Items.Add(new MenuItem { Header = L10n.T("No paired devices"), IsEnabled = false });
             foreach (var device in paired.OrderByDescending(p => p.Connected)) menu.Items.Add(BluetoothItem(device));
-        }
-        if (_bluetoothPlatform.SettingsLink is { } link)
-        {
-            menu.Items.Add(new Separator());
-            var settings = new MenuItem { Header = L10n.T("Bluetooth settings") };
-            settings.Click += (_, _) => { try { _shell.Open(link); } catch (Exception ex) { Diag.Log("Bluetooth settings: " + ex.Message); } };
-            menu.Items.Add(settings);
         }
         OpenButtonMenu(menu, _bluetoothBtn);
     }

@@ -1,3 +1,4 @@
+// Modified for Holm Local by mschr703 (2026).
 using System.Text.Json;
 
 namespace WinNotch.Tests;
@@ -13,7 +14,7 @@ public class HomeLayoutTests
 
         Assert.True(layout.IsUsual);
         Assert.Equal(new[] { "tools", "main", "today", "live", "shelf", "status" }, layout.Sections);
-        Assert.Equal(new[] { "notes", "reminders", "calculator", "search", "chats", "totp", "clipboard", "mixer", "ai", "color", "beam", "settings" }, layout.ToolOrder);
+        Assert.Equal(new[] { "notes", "reminders", "calculator", "mixer", "ai", "settings" }, layout.ToolOrder);
         Assert.Empty(layout.Hidden);
         Assert.Empty(layout.Swapped);
         Assert.Empty(layout.HiddenTools);
@@ -130,7 +131,7 @@ public class HomeLayoutTests
     [Fact]
     public void Moving_back_where_it_was_is_the_usual_layout_again()
     {
-        var layout = HomeLayout.Usual.Move(HomeLayout.Status, 0).Move(HomeLayout.Status, 5).MoveTool(HomeLayout.Ai, 0).MoveTool(HomeLayout.Ai, 8);
+        var layout = HomeLayout.Usual.Move(HomeLayout.Status, 0).Move(HomeLayout.Status, 5).MoveTool(HomeLayout.Ai, 0).MoveTool(HomeLayout.Ai, 4);
 
         Assert.True(layout.IsUsual);
         var settings = new AppSettings { HomeSections = new() { "status" } };
@@ -140,50 +141,14 @@ public class HomeLayoutTests
     }
 
     [Fact]
-    public void Legacy_phone_tool_in_saved_settings_is_dropped_cleanly()
+    public void Removed_tools_are_ignored_and_cannot_reappear_after_a_save()
     {
-        var settings = Read("""{"HomeTools":["beam","phone","notes","phone"],"HomeHiddenTools":["phone","beam"]}""");
-
+        var settings = Read("""{"HomeTools":["beam","phone","notes","chats","ai"],"HomeHiddenTools":["friends","beam","ai"]}""");
         var layout = HomeLayout.Read(settings);
-
-        Assert.DoesNotContain("phone", layout.ToolOrder);
-        Assert.DoesNotContain("phone", layout.HiddenTools);
-        Assert.Equal(HomeLayout.UsualTools.Count, layout.ToolOrder.Count);
-        Assert.Equal(HomeLayout.UsualTools.Count, layout.ToolOrder.Distinct().Count());
-        // Settings wasn't saved: it joins after Beam, where it usually sits.
-        Assert.Equal(new[] { "beam", "settings", "notes" }, layout.ToolOrder.Take(3));
-        Assert.Equal(new[] { "beam" }, layout.HiddenTools);
-    }
-
-    [Fact]
-    public void Restored_color_picker_joins_a_layout_saved_without_it()
-    {
-        var settings = Read("""{"HomeTools":["settings","notes","reminders","calculator","search","chats","clipboard","mixer","ai","beam"]}""");
-
-        var layout = HomeLayout.Read(settings);
-
-        Assert.Equal("settings", layout.ToolOrder[0]);
-        Assert.Equal(new[] { "ai", "color", "beam" }, layout.ToolOrder.TakeLast(3));
-        Assert.False(layout.IsToolHidden(HomeLayout.ColorPicker));
-    }
-
-    [Fact]
-    public void Older_color_picker_position_and_visibility_are_kept()
-    {
-        var settings = Read("""{"HomeTools":["color","notes","reminders","calculator","search","chats","clipboard","mixer","ai","beam"],"HomeHiddenTools":["color"]}""");
-
-        var layout = HomeLayout.Read(settings);
-
-        Assert.Equal("color", layout.ToolOrder[0]);
-        Assert.Equal("settings", layout.ToolOrder[^1]);
-        Assert.True(layout.IsToolHidden(HomeLayout.ColorPicker));
-    }
-
-    [Fact]
-    public void The_start_page_goes_with_the_account()
-    {
-        foreach (string name in new[] { nameof(AppSettings.HomeSections), nameof(AppSettings.HomeHidden), nameof(AppSettings.HomeSwapped),
-                                       nameof(AppSettings.HomeTools), nameof(AppSettings.HomeHiddenTools) })
-            Assert.Contains(name, WinNotch.Account.SettingsSync.Names);
+        Assert.Equal(HomeLayout.UsualTools, layout.ToolOrder);
+        Assert.Equal(new[] { "ai" }, layout.HiddenTools);
+        layout.Write(settings);
+        Assert.Empty(settings.HomeTools);
+        Assert.Equal(new[] { "ai" }, settings.HomeHiddenTools);
     }
 }

@@ -1,11 +1,10 @@
+<!-- Modified for Holm Local by mschr703 (2026). -->
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
-    <!-- The cross-platform rewrite's own version, ahead of the WPF app's (WinNotch.csproj) it is meant to follow. -->
-    <Version>2.10.1</Version>
+    <Version>2.10.2</Version>
     <ReleaseIsland>Skomer</ReleaseIsland>
-    <!-- The updater installs only an exe whose product name is "Holm" (UpdateService.ValidateExecutable). -->
-    <Product>Holm</Product>
+    <Product>Holm Local</Product>
     <!-- One shared app; only the backend it loads differs. The Windows backend needs the Windows target for
          WinRT, so the app takes that target when it is built for Windows and plain net10.0 everywhere else. -->
     <HolmWindows Condition="'$(RuntimeIdentifier)' != ''">$(RuntimeIdentifier.StartsWith('win'))</HolmWindows>
@@ -41,41 +40,22 @@
     <RuntimeHostConfigurationOption Include="System.GC.Gen0MaxBudget" Value="4194304" />
   </ItemGroup>
 
-  <!-- A GIPHY API key for GIF search, built into the app but never into the public source: from -p:GiphyKey=…, the
-       GIPHY_API_KEY environment variable (the release workflow's secret) or a giphy.key file next to the solution
-       (git ignores it). Without one, people add their own key in the GIF picker. -->
-  <PropertyGroup>
-    <GiphyKey Condition="'$(GiphyKey)' == ''">$(GIPHY_API_KEY)</GiphyKey>
-    <GiphyKey Condition="'$(GiphyKey)' == '' and Exists('$(MSBuildProjectDirectory)/../giphy.key')">$([System.IO.File]::ReadAllText('$(MSBuildProjectDirectory)/../giphy.key').Trim())</GiphyKey>
-  </PropertyGroup>
-  <ItemGroup Condition="'$(GiphyKey)' != ''">
-    <AssemblyMetadata Include="GiphyKey" Value="$(GiphyKey)" />
-  </ItemGroup>
-
   <PropertyGroup Condition="Exists('Assets\notch.ico')">
     <ApplicationIcon>Assets\notch.ico</ApplicationIcon>
   </PropertyGroup>
 
   <ItemGroup>
+    <!-- Exclude the framework's build statistics target. No usage report should run at build time. -->
+    <PackageReference Include="Avalonia.BuildServices" Version="11.3.2" ExcludeAssets="all" PrivateAssets="all" />
     <PackageReference Include="Avalonia" Version="12.1.6" />
     <PackageReference Include="Avalonia.Desktop" Version="12.1.6" />
     <PackageReference Include="Avalonia.Themes.Fluent" Version="12.1.6" />
     <PackageReference Include="Avalonia.Fonts.Inter" Version="12.1.6" />
-    <!-- QR codes for Beam to a phone, as the WPF app makes them. -->
-    <PackageReference Include="QRCoder" Version="1.7.0" />
-    <!-- Reads a QR code snipped from the screen for the authenticator: pure managed, the same on Windows and Linux. -->
-    <PackageReference Include="ZXing.Net" Version="0.16.10" />
-    <PackageReference Include="AvaloniaUI.DiagnosticsSupport" Version="2.2.3">
-      <IncludeAssets Condition="'$(Configuration)' != 'Debug'">None</IncludeAssets>
-      <PrivateAssets Condition="'$(Configuration)' != 'Debug'">All</PrivateAssets>
-    </PackageReference>
   </ItemGroup>
 
   <ItemGroup>
     <AvaloniaResource Include="Assets\HolmIcons.ttf" />
     <AvaloniaResource Include="Assets\IBMPlexMono\*;Assets\Spectral\*" />
-    <AvaloniaResource Include="Assets\incoming-file.wav" />
-    <AvaloniaResource Include="Assets\AiLauncher\*.png" />
   </ItemGroup>
 
   <ItemGroup>

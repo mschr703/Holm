@@ -1,3 +1,4 @@
+// Modified for Holm Local by mschr703 (2026).
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -43,7 +44,7 @@ internal static class Shelf
         return shelf.RemoveAll(p => !exists(p));
     }
 
-    public static bool Exists(string path) => File.Exists(path) || Directory.Exists(path);
+    public static bool Exists(string path) => SecurityGuards.TryNormalizeRevealPath(path, out var local) && !SecurityGuards.IsLink(local) && (File.Exists(local) || Directory.Exists(local));
 
     static readonly char[] Separators = { '\\', '/' };
 

@@ -15,5 +15,8 @@ TestResults/
 .vscode/
 *.user
 
-# The GIPHY API key built into local release builds (WinNotch.csproj)
-giphy.key
+# Local development files
+*.key
+.env
+.env.*
+__pycache__/

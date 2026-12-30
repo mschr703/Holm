@@ -1,4 +1,5 @@
-﻿using System;
+// Modified for Holm Local by mschr703 (2026).
+using System;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Shapes;
@@ -93,8 +94,6 @@ public sealed partial class NotchWindow
         time.Children.Add(_clockFullSeconds);
         digits.Children.Add(time);
         digits.Children.Add(_clockFullDate);
-        digits.Children.Add(_largeWinterCountdown);
-        digits.Children.Add(_largeWinterVillage);
         digits.PointerReleased += (_, e) => { e.Handled = true; if (!_clockPinned && !_clockCustomizing) SetClockView(false); };
         _clockFullView.Children.Add(digits);
 
@@ -202,7 +201,6 @@ public sealed partial class NotchWindow
             RefreshBigClockMedia();
             RefreshClockControls();
         }
-        ShowSky();
         WatchClicksAway();
         if (animate && _hovered && _state == NotchState.Expanded) AnimateToolSwitch(open ? _clockFullView : _expandedPanel);
         if (_hovered && _state == NotchState.Expanded) ApplyState(animate);
@@ -213,7 +211,7 @@ public sealed partial class NotchWindow
     void UpdateBigClock(bool force = false)
     {
         if (!_clockViewOpen && !force) return;
-        var now = WinterNow;
+        var now = DateTime.Now;
         if (!force && now.Second == _shownClockSecond) return;
         _shownClockSecond = now.Second;
         _clockFullTime.Text = BigClock.FormatTime(now);
@@ -243,14 +241,13 @@ public sealed partial class NotchWindow
         _clockFullDate.IsVisible = _settings.ClockShowDate;
     }
 
-    /// <summary>Auto takes the cover colour or the sky colour, falling back to the theme ink.</summary>
+    /// <summary>Auto takes the cover colour, falling back to the theme ink.</summary>
     Color ResolveClockColor()
     {
         string key = BigClock.NormalizeColor(_settings.ClockColor);
         if (key == BigClock.ColorSky)
         {
             if (_info?.Accent is { } accent && _info.Art != null) return accent;
-            if (_skyShown is { } sky) return Color.FromRgb(sky.Left.R, sky.Left.G, sky.Left.B);
             return Color.FromUInt32(Look.Current.Ink);
         }
         foreach (var (k, _, swatch) in ClockColors) if (k == key) return swatch;
