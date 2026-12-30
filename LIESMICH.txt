@@ -27,7 +27,9 @@ Wähle per Rechtsklick „KI-Nutzung“. Beide Verbindungen sind anfangs aus.
   Code sie für deinen Tarif liefert. Die Notch prüft alle 30 Sekunden, ob
   neue Werte vorliegen. „Jetzt aktualisieren“ liest die letzte Meldung ein.
   Eine eigene Statuszeile bleibt erhalten. In diesem Fall kannst du den
-  Befehl für dein Skript kopieren. Details dazu findest du in README.md.
+  Befehl für dein Skript kopieren. Lies die JSON-Eingabe einmal ein und gib
+  sie an beide Befehle weiter. Behalte für die Anzeige im Terminal nur die
+  Ausgabe deiner bisherigen Statuszeile.
 
 Der Ring zeigt den verbrauchten Anteil des ersten noch gültigen Zeitfensters.
 Wenn beide Anbieter Daten liefern, steht Claude Code links und Codex rechts.

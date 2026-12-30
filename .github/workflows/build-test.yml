@@ -45,7 +45,7 @@ jobs:
           else
             mv published/Holm.App "portable/$name-linux-x64"
           fi
-          cp LICENSE NOTICE README.md LIESMICH.txt SECURITY.md CHANGELOG.md CONTRIBUTORS.md THIRD-PARTY-NOTICES.txt portable/
+          cp LICENSE NOTICE LIESMICH.txt SECURITY.md CHANGELOG.md CONTRIBUTORS.md THIRD-PARTY-NOTICES.txt portable/
           mkdir -p portable/docs
           cp docs/usage.png portable/docs/
           python tools/package-notices.py portable "$RID"
