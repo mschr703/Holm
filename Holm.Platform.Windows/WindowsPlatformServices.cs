@@ -27,4 +27,5 @@ public sealed class WindowsPlatformServices : IPlatformServices
     public IClipboardPlatform Clipboard { get; } = new WindowsClipboardPlatform();
     public INotificationsPlatform Notifications { get; } = new WindowsNotificationsPlatform();
     public IClaudeDesktopPlatform ClaudeDesktop { get; } = new WindowsClaudeDesktop();
+    public IDiscordCallPlatform DiscordCall { get; } = new WindowsDiscordCall();
 }

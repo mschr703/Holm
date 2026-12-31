@@ -4,6 +4,7 @@
 
 - Added a Position menu for the left edge, centre, right edge and free dragging. The notch can now reach either edge of the selected display and opens towards the centre.
 - Added an optional Discord card under Alerts. It shows the desktop notification title, an initial and one line of text for a few seconds. It uses the existing notification permission, filters and quiet hours. Message previews default to off.
+- Added an independent Discord call tab under Privacy on Windows. The compact view estimates duration from microphone use. The open view can show visible participants, speaking indicators and Discord's own mute and deafen controls where the desktop client exposes them to accessibility tools. The tab defaults to off.
 
 ## [2.10.2](https://github.com/mschr703/Holm/releases/tag/v2.10.2)
 

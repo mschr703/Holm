@@ -73,10 +73,12 @@ public sealed partial class NotchWindow
     /// <summary>Called whenever the apps using the microphone or its mute change.</summary>
     void ShowCall()
     {
-        var call = _settings.Calls ? Calls.Current(AllSensors) : null;
-        if (call?.Key != _call?.Key || call?.Since != _call?.Since)
+        var call = Calls.ForNotch(AllSensors, _settings.Calls, DiscordTabEnabled);
+        bool voice = DiscordTabEnabled && call != null && Calls.IsDiscord(call.Key);
+        if (call?.Key != _call?.Key || call?.Since != _call?.Since || voice != _voiceToolBtn.IsVisible)
         {
             var ended = _call;
+            SyncVoiceTab(false);
             _call = call;
             _shownCallTime = null;
             if (call != null)
@@ -90,7 +92,8 @@ public sealed partial class NotchWindow
                 Diag.Log("Call ended");
                 ShowPeek(PhoneGlyph, L10n.T("Call ended"), FormatTime(DateTime.UtcNow - ended.Since), Dim);
             }
-            _callRow.IsVisible = call != null;
+            _callRow.IsVisible = call != null && !voice;
+            RefreshToolBar();
             ApplyState(animate: true);
         }
         if (_call == null)
@@ -126,7 +129,7 @@ public sealed partial class NotchWindow
         {
             bool wider = text.Length > (_shownCallTime?.Length ?? 0);
             _shownCallTime = text;
-            _callTime.Text = _callRowTime.Text = text;
+            _callTime.Text = _callRowTime.Text = _voiceDuration.Text = text;
             if (wider && HasNotchStatus && _state == NotchState.Call) ApplyState(animate: true);
         }
         _callTick.Interval = TimeSpan.FromMilliseconds(1000 - elapsed.TotalMilliseconds % 1000 + 15);
@@ -135,6 +138,7 @@ public sealed partial class NotchWindow
 
     Control CallLogo(SensorUse call, double size)
     {
+        if (DiscordTabEnabled && Calls.IsDiscord(call.Key)) return DiscordNoticeCard.Badge(size);
         return PhoneLogo(size);
     }
 

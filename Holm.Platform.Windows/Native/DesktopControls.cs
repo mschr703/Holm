@@ -5,10 +5,10 @@ using System.Runtime.InteropServices;
 namespace Holm.Platform.Windows;
 
 /// <summary>
-/// Read-only subset of UIAutomationClient.h. Use Windows' own accessibility provider without shipping WPF.
-/// The unused methods reserve the SDK's vtable slots. No input, focus or invocation APIs are used.
+/// Subset of UIAutomationClient.h shared by the read-only usage meter and the opt-in Discord call tab.
+/// Unused methods reserve the SDK's vtable slots. No focus changes or keyboard input.
 /// </summary>
-internal static class ClaudeControls
+internal static class DesktopControls
 {
     internal const int Descendants = 4, MatchSubstring = 2;
     internal const int ControlType = 30003, Name = 30005, RangeValue = 30047, RangeMinimum = 30049, RangeMaximum = 30050;
@@ -45,6 +45,9 @@ internal static class ClaudeControls
         IElements FindAll(int scope, ICondition condition);
         void FindFirstBuildCache(); void FindAllBuildCache(); void BuildUpdatedCache();
         [return: MarshalAs(UnmanagedType.Struct)] object? Value(int property);
+        void GetCurrentPropertyValueEx(); void GetCachedPropertyValue(); void GetCachedPropertyValueEx();
+        void GetCurrentPatternAs(); void GetCachedPatternAs();
+        [return: MarshalAs(UnmanagedType.IUnknown)] object? GetCurrentPattern(int id);
     }
 
     [ComImport, Guid("14314595-b4bc-4055-95f2-58f2e42c9855"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
@@ -57,7 +60,8 @@ internal static class ClaudeControls
     [ComImport, Guid("4042c624-389c-4afc-a630-9df854a541fc"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
     internal interface IWalker
     {
-        void GetParentElement(); void GetFirstChildElement(); void GetLastChildElement(); void GetNextSiblingElement();
+        IElement? GetParentElement(IElement element);
+        void GetFirstChildElement(); void GetLastChildElement(); void GetNextSiblingElement();
         IElement? GetPreviousSiblingElement(IElement element);
     }
 }

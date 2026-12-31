@@ -23,7 +23,7 @@ namespace Holm.App;
 /// </summary>
 public sealed partial class NotchWindow
 {
-    enum Tool { None, Notes, Reminders, Calculator, Mixer, Ai, Clipboard }
+    enum Tool { None, Notes, Reminders, Calculator, Mixer, Ai, Clipboard, DiscordCall }
 
     static readonly IBrush ToolLit = Look.InkA(0x29);
 
@@ -114,6 +114,7 @@ public sealed partial class NotchWindow
     /// <summary>The tool row at the top of the open notch.</summary>
     Control BuildToolRow()
     {
+        _voiceToolBtn = ToolButton(L10n.T("Call"), PhoneGlyph, Tool.DiscordCall, L10n.T("Discord call overlay"));
         _notesToolBtn = ToolButton(L10n.T("Notes"), "", Tool.Notes, L10n.T("Notes"));
         _remindersToolBtn = ToolButton(L10n.T("Reminders"), BellGlyph, Tool.Reminders, L10n.T("Reminders"));
         _calculatorToolBtn = ToolButton(L10n.T("Calc"), "", Tool.Calculator, L10n.T("Calculator"));
@@ -230,6 +231,7 @@ public sealed partial class NotchWindow
         _toolPage.Children.Add(BuildMixerPage());
         _toolPage.Children.Add(_aiPage);
         _toolPage.Children.Add(BuildClipboardPage());
+        _toolPage.Children.Add(BuildVoiceTab());
         Deactivated += (_, _) => OnDeactivated();
         RefreshToolBar();
         return _toolPage;
@@ -244,6 +246,7 @@ public sealed partial class NotchWindow
         (_mixerPage, _mixerToolBtn, Tool.Mixer),
         (_aiPage, _aiToolBtn, Tool.Ai),
         (_clipboardPage, _clipboardToolBtn, Tool.Clipboard),
+        (_voicePage, _voiceToolBtn, Tool.DiscordCall),
     };
 
     /// <summary>Opens a tool's page, or goes back home when it is open already.</summary>
@@ -307,6 +310,7 @@ public sealed partial class NotchWindow
     /// <summary>Which tools are switched on; the bar hides when none is.</summary>
     void RefreshToolBar()
     {
+        _voiceToolBtn.IsVisible = DiscordTabAvailable;
         _notesToolBtn.IsVisible = _settings.Notes && !_home.IsToolHidden(HomeLayout.Notes);
         _remindersToolBtn.IsVisible = _settings.Reminders && !_home.IsToolHidden(HomeLayout.Reminders);
         _calculatorToolBtn.IsVisible = _settings.Calculator && !_home.IsToolHidden(HomeLayout.Calculator);

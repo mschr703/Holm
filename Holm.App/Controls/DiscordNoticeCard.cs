@@ -100,17 +100,23 @@ internal sealed class DiscordNoticeCard : Grid
                 MaxLines = 1, MaxWidth = 34,
             },
         });
-        avatar.Children.Add(new Border
-        {
-            Width = 22, Height = 22, CornerRadius = new CornerRadius(11),
-            HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Bottom,
-            Background = Look.Brush(0xFF5865F2), BorderBrush = Look.Brush(0xFF35222B), BorderThickness = new Thickness(1.5),
-            Child = new Avalonia.Controls.Shapes.Path
-            {
-                Data = Mark, Stretch = Stretch.Uniform, Width = 13, Height = 11, Fill = Brushes.White,
-                HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
-            },
-        });
+        var badge = Badge(22);
+        badge.HorizontalAlignment = HorizontalAlignment.Right;
+        badge.VerticalAlignment = VerticalAlignment.Bottom;
+        badge.BorderBrush = Look.Brush(0xFF35222B);
+        badge.BorderThickness = new Thickness(1.5);
+        avatar.Children.Add(badge);
         return avatar;
     }
+
+    internal static Border Badge(double size) => new()
+    {
+        Width = size, Height = size, CornerRadius = new CornerRadius(size / 2),
+        Background = Look.Brush(0xFF5865F2),
+        Child = new Avalonia.Controls.Shapes.Path
+        {
+            Data = Mark, Stretch = Stretch.Uniform, Width = size * 13 / 22, Height = size / 2, Fill = Brushes.White,
+            HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
+        },
+    };
 }

@@ -76,6 +76,7 @@ public sealed partial class NotchWindow : Window
         _audio = platform.Audio;
         _autostart = platform.Autostart;
         _notifications = platform.Notifications;
+        _discordCall = platform.DiscordCall;
         _claudeDesktop = platform.ClaudeDesktop;
         _clipboardPlatform = platform.Clipboard;
         InitDevices(platform);
@@ -220,6 +221,7 @@ public sealed partial class NotchWindow : Window
         _diskHourly.Stop();
         _diskSoon.Stop();
         _callTick.Stop();
+        SyncVoiceTab(false);
         _outageGrace.Stop();
         _vpnSettle.Stop();
         if (_vpnWatching) System.Net.NetworkInformation.NetworkChange.NetworkAddressChanged -= OnAddressChanged;
@@ -311,6 +313,7 @@ public sealed partial class NotchWindow : Window
                    : _timer != null ? NotchState.Timer
                    : NotchState.Idle;
 
+        SyncVoiceTab(target == NotchState.Expanded && !_hiddenForFullscreen && _tool == Tool.DiscordCall && DiscordTabAvailable);
         // Over a maximized browser the notch is the idle pill, so the tabs under it can be clicked.
         bool browserMini = _browserInFront && !_hiddenForFullscreen && SensorsInUse.Count == 0
                            && target is NotchState.Idle or NotchState.Media or NotchState.Timer;

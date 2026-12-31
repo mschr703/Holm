@@ -154,6 +154,7 @@ public sealed partial class NotchWindow
         _backdrop.Children.Add(_artLayerA);
         _backdrop.Children.Add(_artLayerB);
         _backdrop.Children.Add(_discordGlow);
+        _backdrop.Children.Add(_voiceWash);
         _backdrop.Children.Add(_edge);
         if (_prismRim != null) _backdrop.Children.Add(_prismRim);
 

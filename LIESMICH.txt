@@ -81,6 +81,24 @@ ausblendet, bleibt verborgen. Wenn du im Betriebssystem keine Meldung
 bekommst, kann Holm auch keine Vorschau zeigen. Das runde Kürzel stammt
 aus dem Titel. Holm ruft keine Profilbilder oder Chats von Discord ab.
 
+Discord-Anrufanzeige unter Windows
+
+Schalte unter „Einstellungen“ → „Privatsphäre“ die „Discord-Anrufanzeige“
+ein. Sie funktioniert unabhängig von den Meldungen und den allgemeinen
+Anrufschaltern. Die Dauer zählt ab dem Zugriff der Discord-Desktop-App
+auf dein Mikrofon. Auch ein Mikrofontest kann die Anzeige auslösen.
+
+Öffne die Notch während eines Anrufs. Im Telefon-Tab siehst du die Namen
+und Initialen, die Discord über die Windows-Bedienungshilfen bereitstellt.
+Ein grüner Ring markiert, wer gerade spricht, sofern Discord das meldet.
+„Stumm“ schaltet dein Mikrofon in Discord aus. „Ton aus“ schaltet in
+Discord Ton und Mikrofon aus. „Ton an“ hebt das wieder auf.
+
+Lass die Anrufansicht in Discord sichtbar. Je nach Version und Sprache
+können Namen, Sprecherstatus oder Schalter fehlen. Dann zeigt Holm die
+Dauer und lässt nicht verfügbare Schalter grau. Beim Schließen des Tabs
+verwirft Holm die angezeigten Namen. Die Funktion ist anfangs aus.
+
 Werkzeuge und Desktop
 
 • Unter „Werkzeuge“ schaltest du Farbpipette, Screenshot-Vorschau, lokale

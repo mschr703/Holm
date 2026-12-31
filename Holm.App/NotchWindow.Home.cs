@@ -100,6 +100,7 @@ public sealed partial class NotchWindow
             [HomeLayout.Ai] = _aiToolBtn, [HomeLayout.Mixer] = _mixerToolBtn, [HomeLayout.Settings] = _settingsToolBtn,
         };
         var wanted = _home.ToolOrder.Select(tool => buttons[tool]).ToList();
+        wanted.Insert(0, _voiceToolBtn);
         wanted.AddRange(_toolBar.Children.Where(child => !wanted.Contains(child)).ToList());
         if (_toolBar.Children.SequenceEqual(wanted)) return;
         _toolBar.Children.Clear();
@@ -117,7 +118,7 @@ public sealed partial class NotchWindow
         _todaySection.IsVisible = home && _clockPanel.IsVisible && !_home.IsHidden(HomeLayout.Today);
         _liveSection.IsVisible = home;
         _shelfSection.IsVisible = home;
-        _statusSection.IsVisible = !_home.IsHidden(HomeLayout.Status);
+        _statusSection.IsVisible = _tool != Tool.DiscordCall && !_home.IsHidden(HomeLayout.Status);
         if (Look.Instrument) PlaceToolBar(_mediaClockHeader.IsVisible);
     }
 

@@ -82,7 +82,7 @@ public sealed partial class NotchWindow
     void SyncSensors()
     {
         bool needed = _opened && SelfTestFolder == null &&
-            (_settings.Privacy || _settings.Calls || _settings.PauseForCalls || _settings.Dictation);
+            (_settings.Privacy || _settings.Calls || DiscordTabEnabled || _settings.PauseForCalls || _settings.Dictation);
         // A microphone-only feature never starts a camera observer. A fresh backend also
         // prevents delayed callbacks from an old subscription reviving after a rapid toggle.
         if (_sensorsRunning && (!needed || _watchingCamera != _settings.Privacy))
@@ -157,8 +157,10 @@ public sealed partial class NotchWindow
     void RefreshPrivacyRows()
     {
         _privacyRows.Children.Clear();
-        // The call's microphone is in the call row, with its own mute button.
-        var call = _settings.Calls ? Calls.Current(AllSensors) : null;
+        // The generic call row already has a system mute button. Discord's own tab
+        // only controls Discord, so leave the system microphone in the privacy area.
+        var call = Calls.ForNotch(AllSensors, _settings.Calls, DiscordTabEnabled);
+        if (DiscordTabEnabled && call != null && Calls.IsDiscord(call.Key)) call = null;
         var uses = SensorsInUse.Where(u => call == null || u.Sensor != Sensor.Microphone || u.Key != call.Key).ToList();
         bool shown = uses.Count > 0;
         bool resize = _privacyRows.IsVisible != shown;

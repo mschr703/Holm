@@ -205,7 +205,8 @@ public sealed partial class NotchWindow
         if (expand)
         {
             _trimTimer.Stop();
-            OpenFromAiRing(); // opened from a ring: straight to the AI page
+            if (_state == NotchState.Call && DiscordTabAvailable) ShowTool(Tool.DiscordCall);
+            else OpenFromAiRing(); // opened from a ring: straight to the AI page
         }
         else
         {

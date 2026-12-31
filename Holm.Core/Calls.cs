@@ -27,6 +27,15 @@ internal static class Calls
 
     public static bool IsBrowser(string key) => Browsers.Contains(key);
 
+    public static bool IsDiscord(string key) => key.ToLowerInvariant() is "discord" or "discordptb" or "discordcanary";
+
+    public static SensorUse? ForNotch(IEnumerable<SensorUse> uses, bool calls, bool discordOverlay)
+    {
+        if (discordOverlay && uses.Where(u => u.Sensor == Sensor.Microphone && IsDiscord(u.Key))
+            .OrderBy(u => u.Since).FirstOrDefault() is { } discord) return discord;
+        return calls ? Current(uses) : null;
+    }
+
     /// <summary>The call going on: a call app before a browser, the longest running first. Null if there is none.</summary>
     public static SensorUse? Current(IEnumerable<SensorUse> uses)
         => uses.Where(u => u.Sensor == Sensor.Microphone && IsCallApp(u.Key))

@@ -119,6 +119,8 @@ internal sealed class AppSettings
     public bool ClosedNotchMessages { get; set; }
     /// <summary>Allow Discord titles and text on the closed notch. Other apps stay private.</summary>
     public bool DiscordPreview { get; set; }
+    /// <summary>Show the Discord voice tab and its accessible controls only when requested.</summary>
+    public bool DiscordCallOverlay { get; set; }
     public bool AiLauncher { get; set; }
     public bool NetworkTools { get; set; }
     public bool PingAuthenticator { get; set; }

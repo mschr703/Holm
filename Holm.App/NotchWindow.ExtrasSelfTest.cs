@@ -187,5 +187,6 @@ public sealed partial class NotchWindow
         _hovered = false;
         ApplyState(animate: false);
         CheckDiscordPreviews(folder);
+        CheckVoiceTab(folder);
     }
 }

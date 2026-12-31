@@ -7,7 +7,7 @@ using System.Text;
 using System.Threading;
 using Microsoft.Win32.SafeHandles;
 using WinNotch;
-using static Holm.Platform.Windows.ClaudeControls;
+using static Holm.Platform.Windows.DesktopControls;
 
 namespace Holm.Platform.Windows;
 

@@ -615,5 +615,19 @@
   "Keep the clock visible alongside weather, music and timers.": "Die Uhr bleibt auch bei Wetter, Musik und laufendem Timer sichtbar.",
   "Pin battery level to the notch": "Akkustand in der Notch anheften",
   "Show the computer’s battery percentage and power indicator.": "Zeigt den Akkustand in Prozent und ein Symbol für den Netzbetrieb.",
-  "Battery level {0}": "Akkustand {0}"
+  "Battery level {0}": "Akkustand {0}",
+  "Discord call overlay": "Discord-Anrufanzeige",
+  "Detect Discord microphone use. While the call tab is open, use visible Discord controls and participant names from Windows accessibility.": "Anrufe an der Mikrofonnutzung erkennen. Im offenen Anruf-Tab liest Holm Namen und Schalter aus dem sichtbaren Discord-Fenster über die Windows-Bedienungshilfen.",
+  "No visible participant list in Discord": "In Discord ist keine Teilnehmerliste sichtbar.",
+  "{0} is speaking": "{0} spricht",
+  "Deafen": "Ton aus",
+  "Undeafen": "Ton an",
+  "Unmute in Discord": "Mikrofon in Discord einschalten",
+  "Mute in Discord": "Mikrofon in Discord stummschalten",
+  "Restore audio in Discord": "Ton in Discord wieder einschalten",
+  "Mute audio and microphone in Discord": "Ton und Mikrofon in Discord stummschalten",
+  "Call": "Anruf",
+  "Restore Discord audio first": "Schalte zuerst den Ton in Discord wieder ein.",
+  "In Discord, press Ctrl+Shift+M to toggle the microphone": "In Discord kannst du das Mikrofon mit Strg+Umschalt+M umschalten.",
+  "In Discord, press Ctrl+Shift+D to toggle audio": "In Discord kannst du den Ton mit Strg+Umschalt+D umschalten."
 }

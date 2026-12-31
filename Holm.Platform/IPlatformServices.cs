@@ -26,6 +26,7 @@ public interface IPlatformServices
     IClipboardPlatform Clipboard { get; }
     INotificationsPlatform Notifications { get; }
     IClaudeDesktopPlatform? ClaudeDesktop => null;
+    IDiscordCallPlatform? DiscordCall => null;
 }
 
 /// <summary>For systems without a backend yet: the app runs, with nothing from the system in it.</summary>

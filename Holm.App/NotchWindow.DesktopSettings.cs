@@ -61,6 +61,10 @@ public sealed partial class NotchWindow
                 s => s.Privacy, v => _settings.Privacy = v, SyncSensors),
             DesktopSwitch("Call controls", "\uE717", "Estimate call duration from microphone use in calling apps. Show mute controls.",
                 s => s.Calls, v => _settings.Calls = v, SyncSensors),
+            .. (_discordCall == null ? Array.Empty<SettingsSwitch>() : new[] {
+                DesktopSwitch("Discord call overlay", "\uE95B", "Detect Discord microphone use. While the call tab is open, use visible Discord controls and participant names from Windows accessibility.",
+                    s => s.DiscordCallOverlay, v => _settings.DiscordCallOverlay = v, SyncSensors),
+            }),
             DesktopSwitch("Pause music on calls", "\uE769", "Watch for calls independently. Resume only playback paused by Holm.",
                 s => s.PauseForCalls, v => _settings.PauseForCalls = v, SyncSensors),
             DesktopSwitch("Offline dictation with Handy", "\uE720", "Run Handy and use its shortcut. Holm shows the listening indicator while Handy uses your microphone.",

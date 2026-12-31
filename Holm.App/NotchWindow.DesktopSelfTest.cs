@@ -78,8 +78,15 @@ public sealed partial class NotchWindow
         await Visit("privacy");
         foreach (var name in new[] { "Microphone and camera", "Call controls", "Pause music on calls", "Clear protected copies", "Offline dictation with Handy" })
             Flip(name);
+        if (_discordCall != null)
+        {
+            Flip("Discord call overlay");
+            Check(_settings.DiscordCallOverlay && _settings.Calls && !_settings.DiscordPreview, "Discord call switch missed.");
+        }
         Check(!_sensorsRunning && _clipHandler == null, "Live private observer in test.");
         await HubPicture("privacy");
+        if (_discordCall != null) Flip("Discord call overlay");
+        Check(!_settings.DiscordCallOverlay, "Discord call switch stayed enabled.");
         await Visit("effects");
         foreach (var name in new[] { "Jelly motion", "Sky colors", "Verity", "Verity in the closed notch" }) Flip(name);
         await HubPicture("effects");
