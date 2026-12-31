@@ -23,7 +23,7 @@ public sealed partial class NotchWindow
     const string DownloadGlyph = "", CheckGlyph = "";
     static readonly IBrush Green = Brush("#FF30D158");
 
-    readonly Grid _downloadView = new() { Margin = new Thickness(15, 0, 16, 0), ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto") };
+    readonly Grid _downloadView = new() { Margin = new Thickness(15, 0, 16, 0), ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto,Auto") };
     readonly TextBlock _downloadName = DownloadNameText(), _downloadSize = DownloadSizeText();
     readonly Grid _downloadRow = new() { Margin = new Thickness(2, 12, 2, 0), ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto"), IsVisible = false };
     readonly TextBlock _downloadRowName = DownloadNameText(), _downloadRowSize = DownloadSizeText();

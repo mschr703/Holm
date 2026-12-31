@@ -150,7 +150,7 @@ public sealed partial class NotchWindow
         var weather = _settings.Weather ? _weather : null;
         string city = _settings.WeatherAutoLocation ? L10n.T("Approximate location") : _settings.WeatherCity?.Name ?? "";
         _idleWeather.IsVisible = _weatherLine.IsVisible = weather != null;
-        _idleClock.IsVisible = weather == null;
+        _idleClock.IsVisible = weather == null && !_settings.NotchClock;
         _weatherAdd.IsVisible = _settings.Weather && weather == null;
         _weatherAdd.Text = _weatherStatus ?? L10n.T("Choose weather city");
         _mediaWeather.IsVisible = weather != null && _settings.MediaControls && _info != null;
@@ -175,6 +175,7 @@ public sealed partial class NotchWindow
             ToolTip.SetTip(_weatherLine, null);
         }
         ExtrasChanged?.Invoke();
-        if (_opened && _state == NotchState.Expanded) ApplyState(animate: true);
+        if (_opened && (_state == NotchState.Expanded || (_state == NotchState.Idle && HasNotchStatus)))
+            ApplyState(animate: true);
     }
 }

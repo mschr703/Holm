@@ -68,6 +68,7 @@ public sealed partial class NotchWindow
         _timerView.Children.Add(_timerGlyph);
         _timerView.Children.Add(_timerCandle);
         _timerView.Children.Add(_timerText);
+        MakeStatusRoom(_timerView, _timerText);
 
         _timerRow.Children.Add(_timerRowGlyph);
         _timerRow.Children.Add(_timerRowCandle);
@@ -214,8 +215,11 @@ public sealed partial class NotchWindow
         string text = Countdown.Format(left);
         if (text != _shownTimerText)
         {
+            bool changed = _shownTimerText != null && text.Length != _shownTimerText.Length;
             _shownTimerText = text;
             _compactTimer.Text = _timerText.Text = _timerRowText.Text = text;
+            if (changed && HasNotchStatus && _state is NotchState.Timer or NotchState.Media)
+                ApplyState(animate: true);
         }
         double opacity = timer.Paused ? 0.5 : 1;
         _compactTimer.Opacity = _timerText.Opacity = _timerRowText.Opacity = opacity;

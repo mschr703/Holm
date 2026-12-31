@@ -290,6 +290,11 @@ public sealed partial class NotchWindow
             ApplyState(animate: false);
             if (!AiWingsShown.Left || _aiLeft?.Number.Text != "63%" || _aiRight?.Number.Text != "74%")
                 throw new InvalidOperationException("The Claude Desktop badge must coexist with Codex.");
+            _settings.ClaudeRing = false;
+            ApplyState(animate: false);
+            if (AiWingsShown.Left || !AiWingsShown.Right || !DesktopEnabled || _aiRight?.Number.Text != "74%")
+                throw new InvalidOperationException("Hiding the Claude ring changed a desktop connection or hid Codex.");
+            _settings.ClaudeRing = true;
             _settings.ClaudeDesktopUsage = false;
         }
         ShowAiUsage(samples);
@@ -298,6 +303,7 @@ public sealed partial class NotchWindow
         if (!AiWingsShown.Left || !AiWingsShown.Right) throw new InvalidOperationException("The usage rings are missing.");
         FreezeForPicture();
         Snapshot(Path.Combine(folder, "usage-rings.png"));
+        await CheckNotchStatusAsync(folder);
         _aiRingHot = true;
         SetExpanded(true);
         ApplyState(animate: false);
@@ -331,6 +337,147 @@ public sealed partial class NotchWindow
         RefreshMediaUi();
         ApplyState(animate: false);
     }
+    async Task CheckNotchStatusAsync(string folder)
+    {
+        var savedPower = _power;
+        bool weather = _settings.Weather, animations = _settings.Animations;
+        _settings.Animations = false;
+        _settings.ClaudeRing = false;
+        _settings.NotchClock = _settings.NotchBattery = true;
+        _settings.Weather = true;
+        _weather = new WeatherNow(-12, 2, true, null, 0);
+        ShowWeather();
+
+        void Pose()
+        {
+            _hovered = false;
+            ApplyState(animate: false);
+            FreezeForPicture();
+        }
+        void CheckRow(Grid view, params Control[] parts)
+        {
+            if (_notchStatus.Parent != view || !_notchStatus.IsEffectivelyVisible ||
+                _notchTime.Text != "09:41" || !_notchTime.IsVisible || !_notchBattery.IsVisible ||
+                _notchPercent.Text != $"{_power.Percent}%" || _notchCell.Charging != _power.OnAc)
+                throw new InvalidOperationException("The pinned clock or battery did not follow the active view.");
+            double end = 0;
+            foreach (var part in parts)
+            {
+                if (!part.IsEffectivelyVisible || part.Bounds.Width <= 0 ||
+                    part.TranslatePoint(default, _islandContent) is not { } at ||
+                    at.X < end || at.X + part.Bounds.Width > _islandContent.Bounds.Width + 1)
+                    throw new InvalidOperationException($"A closed notch item is missing or overlaps its neighbour in {_state}.");
+                end = at.X + part.Bounds.Width;
+            }
+        }
+
+        Pose();
+        await Task.Delay(250);
+        Pose();
+        if (AiWingsShown.Left || !AiWingsShown.Right || _aiLeft?.Panel.IsHitTestVisible != false ||
+            _aiRight?.Number.Text != "74%" || !_settings.ClaudeUsage || _aiUsage.Count != 2 || _idleClock.IsVisible)
+            throw new InvalidOperationException("Hiding Claude must preserve its reading and leave only Codex visible.");
+        var codex = _aiRight.Value.Panel;
+        CheckRow(_idleView, _idleWeather, _notchTime, _notchPercent, _notchCell, codex);
+        Snapshot(Path.Combine(folder, "notch-status.png"));
+
+        bool Shows(string name) => _aiPage.GetVisualDescendants().OfType<TextBlock>()
+            .Any(t => t.Text?.StartsWith(name, StringComparison.Ordinal) == true);
+        _aiRingHot = true;
+        SetExpanded(true);
+        ApplyState(animate: false);
+        FillAiPage();
+        FreezeForPicture();
+        if (!Shows("Codex") || Shows("Claude"))
+            throw new InvalidOperationException("The Codex ring revealed a hidden Claude provider.");
+        Snapshot(Path.Combine(folder, "notch-status-usage.png"));
+        ShowTool(Tool.None);
+        ShowTool(Tool.Ai);
+        FreezeForPicture();
+        if (!Shows("Codex") || !Shows("Claude"))
+            throw new InvalidOperationException("Ring visibility changed the complete usage page.");
+        SetExpanded(false);
+
+        _power = new PowerState(true, 100, true, false);
+        _info = new MediaInfo { IsPlaying = true, Title = "Field recordings", Artist = "Local player", App = "Player" };
+        RefreshMediaUi();
+        Pose();
+        CheckRow(_compactView, _compactArt, _notchTime, _notchBattery, _eqPanel, codex);
+        Snapshot(Path.Combine(folder, "notch-status-media.png"));
+
+        var readings = _aiUsage;
+        _settings.ClaudeRing = true;
+        ShowAiUsage(readings.Select(r => r with { Limits = [new(100, 300, DateTime.UtcNow.AddMinutes(5))] }).ToArray());
+        Pose();
+        CheckRow(_compactView, _aiLeft.Value.Panel, _compactArt, _notchTime, _notchBattery, _eqPanel, codex);
+        _settings.ClaudeRing = false;
+        ShowAiUsage(readings);
+
+        var now = DateTime.UtcNow;
+        _timer = new Countdown(TimeSpan.FromMinutes(125), now);
+        _timer.Pause(now);
+        ShowTimer();
+        Pose();
+        CheckRow(_compactView, _compactArt, _notchTime, _notchBattery, _compactTimer, codex);
+        _info = null;
+        RefreshMediaUi();
+        _power = new PowerState(true, 0, false, false);
+        Pose();
+        CheckRow(_timerView, _notchTime, _notchBattery, _timerText, codex);
+        Snapshot(Path.Combine(folder, "notch-status-timer.png"));
+        _timer = null;
+        ShowTimer();
+
+        _download = new WinNotch.Notify.Download
+        {
+            Name = "A deliberately long file name for the closed notch.zip",
+            Bytes = 2_500_000_000, BytesPerSecond = 120_000_000,
+        };
+        RefreshDownload();
+        Pose();
+        CheckRow(_downloadView, _downloadName, _downloadSize, _notchTime, _notchBattery);
+        _download = null;
+        RefreshDownload();
+        _dictating = true;
+        Pose();
+        CheckRow(_listeningView, _listeningView.Children[0], _notchTime, _notchBattery);
+        _dictating = false;
+
+        _call = new SensorUse(Sensor.Microphone, "Studio", "studio", now.AddMinutes(-125));
+        _callMutedIcon.IsVisible = true;
+        UpdateCallTime();
+        Pose();
+        CheckRow(_callView, _callLogoHost, _notchTime, _notchBattery, _callMutedIcon, _callTime);
+        _call = null;
+        _callMutedIcon.IsVisible = false;
+        UpdateCallTime();
+
+        _power = default;
+        Pose();
+        if (_notchBattery.IsVisible || !_notchTime.IsVisible || !_idleWeather.IsVisible)
+            throw new InvalidOperationException("A missing battery must not display a fictitious value.");
+        _power = savedPower;
+        _settings.NotchClock = false;
+        Pose();
+        if (_notchTime.IsVisible || !_notchBattery.IsVisible || !_idleWeather.IsVisible)
+            throw new InvalidOperationException("Unpinning time hid the battery or weather.");
+        _settings.NotchBattery = false;
+        _settings.CodexRing = false;
+        Pose();
+        if (_notchStatus.IsVisible || AiWingsShown.Left || AiWingsShown.Right || !_settings.AiUsage)
+            throw new InvalidOperationException("Unpinning everything changed usage settings or left empty space.");
+        _settings.Weather = weather;
+        _weather = null;
+        ShowWeather();
+        _settings.ClaudeRing = true;
+        Pose();
+        if (!_idleClock.IsVisible || AiWingsShown.Left || _aiRight?.Number.Text != "32%")
+            throw new InvalidOperationException("Hiding only Codex lost the idle clock or the Claude reading.");
+        _settings.CodexRing = true;
+        Pose();
+        _settings.Animations = animations;
+    }
+
     void CheckNotchWidth()
     {
         var left = _backdrop.TranslatePoint(new Point(0, 0), this);
@@ -399,7 +546,7 @@ public sealed partial class NotchWindow
     void FreezeForPicture()
     {
         _minute.Stop();
-        _idleClock.Text = _clockBig.Text = "09:41";
+        _idleClock.Text = _notchTime.Text = _clockBig.Text = "09:41";
         // A minute that turned over just before would leave the big clock mid-roll (faded, shifted) in the picture.
         StopTween(_clockBig, "roll");
         StopTween(_clockBig, "roll-fade");
@@ -478,6 +625,19 @@ public sealed partial class NotchWindow
         Dialog("Connect");
         if (!_settings.ClaudeUsage || !File.ReadAllText(file).Contains(ClaudeStatus.Switch))
             throw new InvalidOperationException("The test status line was not configured.");
+        string connected = File.ReadAllText(file);
+        var choices = hub.GetVisualDescendants().OfType<CheckBox>().ToList();
+        var claude = choices.Single(b => Equals(b.Content, "Claude"));
+        var codex = choices.Single(b => Equals(b.Content, "Codex"));
+        claude.IsChecked = false;
+        if (_settings.ClaudeRing || !_settings.CodexRing || !_settings.ClaudeUsage || !_settings.CodexUsage ||
+            File.ReadAllText(file) != connected)
+            throw new InvalidOperationException("The Claude visibility switch changed a provider connection.");
+        claude.IsChecked = true;
+        codex.IsChecked = false;
+        if (!_settings.ClaudeRing || _settings.CodexRing || !_settings.CodexUsage)
+            throw new InvalidOperationException("The Codex visibility switch changed a provider connection.");
+        codex.IsChecked = true;
         Provider(AiTool.Codex);
         if (_settings.CodexUsage || !_settings.ClaudeUsage) throw new InvalidOperationException("Providers are not independent.");
         Provider(AiTool.ClaudeCode);

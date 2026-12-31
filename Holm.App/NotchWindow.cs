@@ -346,8 +346,9 @@ public sealed partial class NotchWindow : Window
             case NotchState.Timer: (w, h, r) = (170, 30, 15); break;
             default: (w, h, r) = mini ? (96, 6, 3) : (150, 30, 15); break;
         }
-        if (_privacyHost.IsVisible) w += _cameraDot.IsVisible && _microphoneDot.IsVisible ? 30 : 19;
         w += VerityRoom(target, mini);
+        w = PlaceNotchStatus(target, mini, w);
+        if (_privacyHost.IsVisible) w += _cameraDot.IsVisible && _microphoneDot.IsVisible ? 30 : 19;
         w += PlaceUnreadBadge(target, mini);
         w += PlaceAiWings(target, mini); // Codenotch's rings at the ends of the closed notch
 

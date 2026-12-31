@@ -28,13 +28,32 @@ public sealed partial class NotchWindow
             ? L10n.T("Receives limits from Claude Code’s status line after each response. Your own status line is never replaced.")
             : L10n.T("Terminal only. A recent status line report takes priority over Claude Desktop. Your custom status line is preserved."));
         var rings = new CheckBox { Content = L10n.T("Show usage rings in the closed notch"), IsChecked = _settings.AiRings };
+        var choices = new StackPanel
+        {
+            Orientation = Orientation.Horizontal, Spacing = 18, Margin = new Thickness(24, -6, 0, 0),
+            IsEnabled = _settings.AiRings,
+        };
+        void Ring(string label, bool visible, Action<bool> set)
+        {
+            var box = new CheckBox { Content = label, IsChecked = visible };
+            box.IsCheckedChanged += (_, _) =>
+            {
+                set(box.IsChecked == true);
+                _settings.Save();
+                ApplyState(animate: true);
+            };
+            choices.Children.Add(box);
+        }
+        Ring("Claude", _settings.ClaudeRing, on => _settings.ClaudeRing = on);
+        Ring("Codex", _settings.CodexRing, on => _settings.CodexRing = on);
         rings.IsCheckedChanged += (_, _) =>
         {
-            _settings.AiRings = rings.IsChecked == true;
+            choices.IsEnabled = _settings.AiRings = rings.IsChecked == true;
             _settings.Save();
             ApplyState(animate: true);
         };
         panel.Children.Add(rings);
+        panel.Children.Add(choices);
         panel.Children.Add(Description(L10n.T("Hover over a ring to see each limit and reset time. Dimmed values may be outdated.")));
         var refresh = HubTheme.Action(L10n.T("Refresh now"));
         refresh.HorizontalAlignment = HorizontalAlignment.Left;

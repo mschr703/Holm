@@ -71,9 +71,11 @@ public sealed partial class NotchWindow
     }
 
     bool _sensorsRunning, _dictating;
-    readonly TextBlock _listeningView = new()
+    readonly Grid _listeningView = new()
     {
-        Text = L10n.T("Handy · Listening"), FontSize = 13, FontWeight = FontWeight.SemiBold,
+        ColumnDefinitions = new ColumnDefinitions("Auto,Auto"), Margin = new Thickness(14, 0),
+        Children = { new TextBlock { Text = L10n.T("Handy · Listening"), FontSize = 13,
+            FontWeight = FontWeight.SemiBold, VerticalAlignment = VerticalAlignment.Center } },
         HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
         IsHitTestVisible = false, Opacity = 0,
     };

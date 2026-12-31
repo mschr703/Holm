@@ -47,6 +47,7 @@ public sealed partial class NotchWindow
         right.Children.Add(_callMutedIcon);
         right.Children.Add(_callTime);
         _callView.Children.Add(right);
+        MakeStatusRoom(_callView, right);
         _callView.Opacity = 0;
         _callView.IsHitTestVisible = false;
         _islandContent.Children.Add(_callView);
@@ -100,11 +101,13 @@ public sealed partial class NotchWindow
         }
 
         bool muted = SelfTestFolder == null && _sensors.TryGetMicrophoneMute(out bool m) && m;
+        bool changed = _callMutedIcon.IsVisible != muted;
         _callMutedIcon.IsVisible = muted;
         _callMuteBtn.Label = muted ? L10n.T("Unmute") : L10n.T("Mute");
         _callMuteBtn.Rest = muted ? RedBrush : NotchButton.PillRest;
         ToolTip.SetTip(_callMuteBtn, muted ? L10n.T("Your microphone is muted for every app") : L10n.T("Mute your microphone for every app"));
         UpdateCallTime();
+        if (changed && HasNotchStatus && _state == NotchState.Call) ApplyState(animate: true);
     }
 
     /// <summary>How long the call runs; the next tick comes right when the shown second changes.</summary>
@@ -121,8 +124,10 @@ public sealed partial class NotchWindow
         string text = FormatTime(elapsed);
         if (text != _shownCallTime)
         {
+            bool wider = text.Length > (_shownCallTime?.Length ?? 0);
             _shownCallTime = text;
             _callTime.Text = _callRowTime.Text = text;
+            if (wider && HasNotchStatus && _state == NotchState.Call) ApplyState(animate: true);
         }
         _callTick.Interval = TimeSpan.FromMilliseconds(1000 - elapsed.TotalMilliseconds % 1000 + 15);
         if (!_callTick.IsEnabled) _callTick.Start();

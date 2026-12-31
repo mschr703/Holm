@@ -6,6 +6,34 @@ namespace WinNotch.Tests;
 public class SettingsTests
 {
     [Fact]
+    public void Existing_profiles_keep_their_closed_notch_until_they_pin_something()
+    {
+        var old = Read("""{"ClaudeUsage":true,"CodexUsage":true,"Weather":true}""");
+        Assert.False(old.NotchBattery);
+        Assert.False(old.NotchClock);
+        Assert.True(old.AiRings && old.ClaudeRing && old.CodexRing);
+    }
+
+    [Theory]
+    [InlineData(true, false, false, true)]
+    [InlineData(false, true, true, false)]
+    [InlineData(true, true, false, false)]
+    public void Notch_choices_round_trip_independently_of_provider_connections(bool time, bool battery, bool claude, bool codex)
+    {
+        var settings = new AppSettings
+        {
+            ClaudeUsage = true, ClaudeDesktopUsage = true, CodexUsage = true,
+            NotchClock = time, NotchBattery = battery, ClaudeRing = claude, CodexRing = codex,
+        };
+        var saved = Read(JsonSerializer.Serialize(settings));
+        Assert.Equal(time, saved.NotchClock);
+        Assert.Equal(battery, saved.NotchBattery);
+        Assert.Equal(claude, saved.ClaudeRing);
+        Assert.Equal(codex, saved.CodexRing);
+        Assert.True(saved.AiRings && saved.ClaudeDesktopUsage && saved.ClaudeUsage && saved.CodexUsage);
+    }
+
+    [Fact]
     public void Missing_sizes_default_to_normal()
     {
         var settings = Read("{}");

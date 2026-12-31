@@ -105,7 +105,7 @@ public sealed partial class NotchWindow
 
     IReadOnlyList<AiUsageSnapshot> _aiUsage = Array.Empty<AiUsageSnapshot>();
     DispatcherTimer? _aiTimer;
-    bool _aiReading, _aiRingHot;
+    bool _aiReading, _aiRingHot, _openedFromRing;
     Grid? _aiWings;
     (StackPanel Panel, UsageRing Ring, TextBlock Number)? _aiLeft, _aiRight;
     readonly Dictionary<Control, Thickness> _wingBase = new();
@@ -283,24 +283,30 @@ public sealed partial class NotchWindow
     /// </summary>
     double PlaceAiWings(NotchState target, bool mini)
     {
-        // Reserve each connected provider's place even before the first reading and between resets.
+        // Keep each visible provider's place while waiting for the first reading or a reset.
         bool on = _settings.AiRings && !mini && !_hiddenForFullscreen
                   && target is NotchState.Idle or NotchState.Media or NotchState.Timer;
-        AiTool? claude = DesktopEnabled && !_aiUsage.Any(x => x.Tool == AiTool.ClaudeCode)
-            ? AiTool.ClaudeDesktop : _settings.ClaudeUsage ? AiTool.ClaudeCode : null;
-        AiTool? left = on && _settings.CodexUsage ? claude : null;
-        AiTool? right = !on ? null : _settings.CodexUsage ? AiTool.Codex : claude;
+        AiTool? claude = null;
+        if (on && _settings.ClaudeRing)
+            claude = DesktopEnabled && !_aiUsage.Any(x => x.Tool == AiTool.ClaudeCode)
+                ? AiTool.ClaudeDesktop : _settings.ClaudeUsage ? AiTool.ClaudeCode : null;
+        bool codex = on && _settings.CodexUsage && _settings.CodexRing;
+        AiTool? left = codex ? claude : null;
+        AiTool? right = codex ? AiTool.Codex : claude;
         if (left != null || right != null) EnsureAiWings();
         if (_aiLeft is { } l) ShowWing(l, left);
         if (_aiRight is { } r) ShowWing(r, right);
         AiWingsShown = (left != null, right != null);
 
+        // Leave a gap between a three-digit percentage and the pinned row's outer icons.
+        double wing = AiWing + (HasNotchStatus ? 8 : 0);
+        double insetLeft = left != null ? wing : 0, insetRight = right != null ? wing : 0;
         foreach (var view in new Control[] { _idleView, _compactView, _timerView })
         {
             if (!_wingBase.TryGetValue(view, out var margin)) _wingBase[view] = margin = view.Margin;
-            view.Margin = new Thickness(margin.Left + (left != null ? AiWing : 0), margin.Top, margin.Right + (right != null ? AiWing : 0), margin.Bottom);
+            view.Margin = new Thickness(margin.Left + insetLeft, margin.Top, margin.Right + insetRight, margin.Bottom);
         }
-        return (left != null ? AiWing : 0) + (right != null ? AiWing : 0);
+        return insetLeft + insetRight;
     }
 
     void ShowWing((StackPanel Panel, UsageRing Ring, TextBlock Number) wing, AiTool? slot)
@@ -371,6 +377,7 @@ public sealed partial class NotchWindow
     {
         if (!_aiRingHot || !_settings.AiUsage) return;
         _aiRingHot = false;
+        _openedFromRing = true;
         if (_tool != Tool.Ai) ShowTool(Tool.Ai);
     }
 
@@ -379,20 +386,25 @@ public sealed partial class NotchWindow
     void FillAiPage()
     {
         var offset = _aiPage.Offset;
-        _aiPage.Content = BuildAiPage(_aiUsage, DateTime.UtcNow);
+        _aiPage.Content = BuildAiPage(_aiUsage, DateTime.UtcNow, _openedFromRing);
         if (offset.Y > 0) Dispatcher.UIThread.Post(() => _aiPage.Offset = offset, DispatcherPriority.Loaded);
     }
 
-    internal Control BuildAiPage(IReadOnlyList<AiUsageSnapshot> usage, DateTime nowUtc)
+    internal Control BuildAiPage(IReadOnlyList<AiUsageSnapshot> usage, DateTime nowUtc, bool fromRing = false)
     {
+        // Opening a ring respects hidden providers, including subsequent live updates.
+        // The toolbar still opens the full usage page.
+        bool claude = !fromRing || _settings.ClaudeRing, codex = !fromRing || _settings.CodexRing;
+        if (!claude || !codex)
+            usage = usage.Where(report => report.Tool == AiTool.Codex ? codex : claude).ToArray();
         var page = new StackPanel { Spacing = 12, Margin = new Thickness(2, 0, 4, 0) };
         page.Children.Add(new TextBlock { Text = L10n.T("AI usage"), FontSize = 11, Foreground = HubTheme.Dim });
-        if (DesktopEnabled && _desktopStatus != null && !usage.Any(r => r.Tool == AiTool.ClaudeCode))
+        if (claude && DesktopEnabled && _desktopStatus != null && !usage.Any(r => r.Tool == AiTool.ClaudeCode))
             page.Children.Add(Note("Claude Desktop · " + _desktopStatus));
-        else if (!DesktopEnabled && _settings.ClaudeUsage && _claudeStatus != null)
+        else if (claude && !DesktopEnabled && _settings.ClaudeUsage && _claudeStatus != null)
             page.Children.Add(Note("Claude Code · " + _claudeStatus));
-        if (_settings.CodexUsage && _codexStatus != null) page.Children.Add(Note("Codex · " + _codexStatus));
-        if (usage.Count == 0 && _codexStatus == null && _claudeStatus == null && _desktopStatus == null && _settings.AdditionalUsage.Count == 0)
+        if (codex && _settings.CodexUsage && _codexStatus != null) page.Children.Add(Note("Codex · " + _codexStatus));
+        if (usage.Count == 0 && page.Children.Count == 1 && _settings.AdditionalUsage.Count == 0)
             page.Children.Add(Note(L10n.T("Checking limits…")));
         foreach (var provider in usage) page.Children.Add(AiSection(provider, nowUtc));
         if (usage.Any(r => r.Tool == AiTool.ClaudeDesktop && r.Limits.Count == 1))

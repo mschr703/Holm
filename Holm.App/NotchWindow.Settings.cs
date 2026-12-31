@@ -69,6 +69,10 @@ public sealed partial class NotchWindow
                     s => s.Draggable, on => { FinishPositionDrag(); _settings.Draggable = on; Save(); }, L10n.T("Reset Position"), ResetNotchPosition),
                 Switch(L10n.T("Minimize when idle"), "\uE921", null, s => s.MiniIdle,
                     on => { _settings.MiniIdle = on; Save(); ApplyState(animate: true); }),
+                Switch(L10n.T("Pin time to the notch"), "\uE823", L10n.T("Keep the clock visible alongside weather, music and timers."),
+                    s => s.NotchClock, on => { _settings.NotchClock = on; Save(); ApplyState(animate: true); }),
+                Switch(L10n.T("Pin battery level to the notch"), "\uE7F8", L10n.T("Show the computer’s battery percentage and power indicator."),
+                    s => s.NotchBattery, on => { _settings.NotchBattery = on; Save(); ApplyState(animate: true); }),
                 // Not a setting of the file: the system's own sign-in list, so its default is "off".
                 new SettingsSwitch(OperatingSystem.IsWindows() ? L10n.T("Start with Windows") : L10n.T("Start at sign-in"), "",
                     null, () => _autostart.IsEnabled,

@@ -20,6 +20,8 @@ internal sealed class AppSettings
     /// <summary>The equalizer bars follow the sound that plays (read from the output, nothing is recorded or kept).</summary>
     public bool ReactiveEqualizer { get; set; }
     public bool MiniIdle { get; set; }
+    public bool NotchClock { get; set; }
+    public bool NotchBattery { get; set; }
     /// <summary>Allow moving the notch along the selected display's top edge.</summary>
     public bool Draggable { get; set; }
     /// <summary>Saved horizontal centre as a fraction of the display width; null means centred.</summary>
@@ -140,6 +142,9 @@ internal sealed class AppSettings
     [JsonIgnore] public bool AiUsage => CodexUsage || ClaudeUsage || (ClaudeDesktopUsage && OperatingSystem.IsWindows())
         || AdditionalUsage is { Count: > 0 };
     public bool AiRings { get; set; } = true;
+    // Display preferences only. Hiding a ring keeps the provider connected on the usage page.
+    public bool ClaudeRing { get; set; } = true;
+    public bool CodexRing { get; set; } = true;
     /// <summary>Large clock view: show seconds next to the time.</summary>
     public bool ClockShowSeconds { get; set; } = true;
     /// <summary>Large clock view: show the date under the time.</summary>

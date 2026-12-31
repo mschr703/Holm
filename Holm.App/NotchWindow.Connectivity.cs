@@ -62,6 +62,8 @@ public sealed partial class NotchWindow
             return;
         }
         Diag.Log("Woke up");
+        StartClock();
+        ReadPower();
         HushConnectivity(TimeSpan.FromSeconds(45)); // Wi-Fi takes a moment to come back
         Dispatcher.UIThread.Post(CheckReminders, DispatcherPriority.Background); // anything due meanwhile
         Dispatcher.UIThread.Post(CheckDiskSoon, DispatcherPriority.Background);

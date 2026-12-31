@@ -12,6 +12,14 @@ Fahr oben in der Bildschirmmitte über die Notch. Über das Zahnrad oder einen
 Rechtsklick kommst du in die Einstellungen. Die Sprache kannst du unter
 „Language“ auf Deutsch stellen.
 
+Uhrzeit und Akkustand
+
+Unter „Einstellungen“ → „Allgemein“ kannst du die Uhrzeit und den Akkustand
+einzeln anheften. Beides bleibt auch neben Wetter, Musik oder einem Timer
+sichtbar. Das Akkusymbol erscheint nur bei einem gemeldeten Akkustand.
+Kurze Einblendungen wie die Lautstärke haben Vorrang. Die minimierte Notch
+bleibt ein schmaler Streifen.
+
 Musik und Wetter
 
 Aktiviere auf der Startseite die Mediensteuerung und starte einen Titel im
@@ -132,7 +140,13 @@ Ein normaler Claude-Chat ruft die Terminal-Statuszeile nicht auf. Bei zwei
 Claude-Verbindungen hat ein frischer Terminalbericht bis zu 15 Minuten
 Vorrang. Der Ring zeigt immer nur eine Quelle. Die Werte werden nie addiert.
 
-Sind beide Anbieter aktiv, steht Claude links und Codex rechts. Ein Strich
+Unter „KI-Nutzung“ kannst du die Prozentringe für Claude und Codex einzeln
+ausblenden. Die Verbindung bleibt aktiv. Der Schalter „Claude“ gilt für
+Claude Desktop und Claude Code. Beim Überfahren eines Rings siehst du die
+eingeblendeten Anbieter. Über das KI-Symbol der geöffneten Notch erreichst
+du weiterhin die vollständige Übersicht.
+
+Sind beide Ringe sichtbar, steht Claude links und Codex rechts. Ein Strich
 bedeutet, dass ein Messwert fehlt. „0 %“ ist ein gemeldeter Verbrauch.
 Fahr über einen Ring, um die einzelnen Limits und Reset-Zeiten zu sehen.
 Abgeblendete Werte können veraltet sein. Werte verschwinden nach dem Reset.

@@ -185,10 +185,13 @@ public sealed partial class NotchWindow
     {
         var next = _settings.Reminders ? _reminders.Items.FirstOrDefault() : null;
         var status = Today.Pick(next?.Due, DateTime.UtcNow, ShelfItems.Count);
+        bool changed = _idleReminder.IsVisible != (status == IdleStatus.Reminder) ||
+                       _idleShelf.IsVisible != (status == IdleStatus.Shelf);
         _idleReminder.IsVisible = status == IdleStatus.Reminder;
         _idleShelf.IsVisible = status == IdleStatus.Shelf;
         _idleClock.HorizontalAlignment = _idleReminder.IsVisible || _idleShelf.IsVisible
             ? HorizontalAlignment.Left : HorizontalAlignment.Center;
         if (next != null) _idleReminderTime.Text = next.Due.ToLocalTime().ToString("HH:mm");
+        if (changed && _opened && _state == NotchState.Idle && HasNotchStatus) ApplyState(animate: true);
     }
 }

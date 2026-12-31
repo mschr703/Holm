@@ -270,6 +270,7 @@ public sealed partial class NotchWindow
         CloseQuickActions();
         bool changed = tool != _tool;
         if (tool == Tool.None) EndTyping();
+        if (tool != Tool.Ai) _openedFromRing = false;
         _tool = tool;
         Control? activePage = null;
         ShowHomeSections();

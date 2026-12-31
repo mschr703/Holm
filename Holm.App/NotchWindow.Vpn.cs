@@ -39,6 +39,7 @@ public sealed partial class NotchWindow
         right.Children.Add(_idleLock);
         right.Children.Add(_verityIdle);
         _idleView.Children.Add(right);
+        MakeStatusRoom(_idleView, right);
         // Connecting changes the addresses several times in a row; look once it has settled.
         _vpnSettle.Tick += (_, _) => { _vpnSettle.Stop(); CheckVpn(announce: true); };
     }
@@ -66,6 +67,7 @@ public sealed partial class NotchWindow
         bool changed = now != _vpn;
         _vpn = now;
         _idleLock.IsVisible = now != null;
+        if (changed && HasNotchStatus && _state == NotchState.Idle) ApplyState(animate: true);
         RefreshDevices();
         if (!changed || !announce) return;
         if (now != null) ShowPeek(LockGlyph, L10n.T("VPN connected"), now == "VPN" ? "" : now, null, glyphBrush: Green);

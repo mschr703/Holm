@@ -16,6 +16,7 @@ Forked from [Holm 2.10.1](https://github.com/ademerci/Holm/tree/575524cac9b09bf8
 - Kept local desktop controls, media, clock, timers, notes, reminders, calculator, file shelf, design customization and optional download and Bluetooth features.
 - Added separate controls for Codex and Claude Code usage. Removed transcript, command history and credential readers.
 - Added an independent Windows option for reading the Claude Desktop usage indicator. Connected providers stay visible with a dash while a measurement is unavailable. A reported zero still shows as 0%.
+- Added optional clock and battery pins to the closed notch. Claude and Codex rings can be hidden individually while keeping both providers connected.
 - Separated local settings, autostart and single-instance handling from upstream Holm.
 - Added regression tests for provider data, configuration changes and the packaged application.
 

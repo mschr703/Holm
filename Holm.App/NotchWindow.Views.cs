@@ -157,6 +157,7 @@ public sealed partial class NotchWindow
         if (_prismRim != null) _backdrop.Children.Add(_prismRim);
 
         _idleView.Children.Add(_idleClock);
+        BuildNotchStatus();
 
         var eq = new StackPanel { Orientation = Orientation.Horizontal, Height = 14, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center };
         for (int i = 0; i < _bars.Length; i++)
@@ -182,6 +183,7 @@ public sealed partial class NotchWindow
         compactRight.Children.Add(_compactTimer);
         compactRight.Children.Add(_eqPanel);
         _compactView.Children.Add(compactRight);
+        MakeStatusRoom(_compactView, compactRight);
         BuildTimer();
 
         _volumeTimer.Tick += (_, _) => { _volumeTimer.Stop(); _volumePeek = false; ApplyState(animate: true); };
@@ -316,7 +318,7 @@ public sealed partial class NotchWindow
         var now = DateTime.Now;
         string time = now.ToString("HH:mm");
         bool turnedOver = _clockBig.Text != null && _clockBig.Text != time && _state == NotchState.Expanded && !_shapeAnimating;
-        _idleClock.Text = time;
+        _idleClock.Text = _notchTime.Text = time;
         _clockBig.Text = time;
         _dateText.Text = WinNotch.BigClock.FormatDate(now);
         UpdateMediaClock(now);

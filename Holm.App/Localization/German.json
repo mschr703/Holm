@@ -604,5 +604,10 @@
   "Shows the limit on Claude’s usage button. Open the usage menu for a few seconds to see both limits.": "Zeigt das Limit auf der Claude-Schaltfläche „Nutzung“. Lass das Menü für beide Limits einige Sekunden offen.",
   "Terminal only. A recent status line report takes priority over Claude Desktop. Your custom status line is preserved.": "Fürs Terminal. Aktuelle Werte aus der Statuszeile haben Vorrang vor Claude Desktop. Deine eigene Statuszeile bleibt erhalten.",
   "Connect Claude Desktop?": "Claude Desktop verbinden?",
-  "Read the usage button and limit bars in the installed Claude app through Windows accessibility? Only percentages and reset times stay in memory. Holm will not open chats or send input.": "Darf Holm über die Windows-Barrierefreiheit die Anzeige „Nutzung“ und ihre Balken in der Claude-App lesen? Nur Prozentwerte und Resetzeiten bleiben im Arbeitsspeicher. Holm öffnet keine Chats und tätigt keine Eingaben."
+  "Read the usage button and limit bars in the installed Claude app through Windows accessibility? Only percentages and reset times stay in memory. Holm will not open chats or send input.": "Darf Holm über die Windows-Barrierefreiheit die Anzeige „Nutzung“ und ihre Balken in der Claude-App lesen? Nur Prozentwerte und Resetzeiten bleiben im Arbeitsspeicher. Holm öffnet keine Chats und tätigt keine Eingaben.",
+  "Pin time to the notch": "Uhrzeit in der Notch anheften",
+  "Keep the clock visible alongside weather, music and timers.": "Die Uhr bleibt auch bei Wetter, Musik und laufendem Timer sichtbar.",
+  "Pin battery level to the notch": "Akkustand in der Notch anheften",
+  "Show the computer’s battery percentage and power indicator.": "Zeigt den Akkustand in Prozent und ein Symbol für den Netzbetrieb.",
+  "Battery level {0}": "Akkustand {0}"
 }

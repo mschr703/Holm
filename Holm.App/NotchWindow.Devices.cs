@@ -45,6 +45,7 @@ public sealed partial class NotchWindow
         {
             _powerKnown = true;
             _power = new PowerState(true, 85, false, false);
+            if (HasNotchStatus) ApplyState(animate: false);
             return;
         }
         _powerPlatform.Start();
@@ -69,6 +70,11 @@ public sealed partial class NotchWindow
                 ShowPeek(null, L10n.T("Low battery"), $"{now.Percent}%", RedBrush, battery: now.Percent);
         }
         if (_state == NotchState.Expanded && (!known || now != before)) RefreshDevices();
+        if (_settings.NotchBattery && (!known || now != before) && _state != NotchState.Expanded)
+        {
+            if (_notchBattery.IsVisible != ShowNotchBattery || !known) ApplyState(animate: true);
+            else UpdateNotchBattery();
+        }
     }
 
     void SetBluetooth(bool enabled)
