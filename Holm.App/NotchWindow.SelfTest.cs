@@ -68,6 +68,7 @@ public sealed partial class NotchWindow
             CheckExpandedVolumeFeedback();
             await CheckWideSpringFrameAsync();
             CheckOpeningContentSteady();
+            await CheckEdgePlacementAsync(folder);
             CheckContentWidth();
             CheckReminderListScrolls();
             await SnapshotAiUsageAsync(folder);
@@ -483,7 +484,7 @@ public sealed partial class NotchWindow
         var left = _backdrop.TranslatePoint(new Point(0, 0), this);
         var right = _backdrop.TranslatePoint(new Point(_backdrop.Width, 0), this);
         if (left is null || right is null || left.Value.X < 0 || right.Value.X > ClientSize.Width ||
-            left.Value.X < (Width - _hitRegionWidth) / 2 || right.Value.X > (Width + _hitRegionWidth) / 2)
+            left.Value.X < HitCentre - _hitRegionWidth / 2 || right.Value.X > HitCentre + _hitRegionWidth / 2)
             throw new InvalidOperationException(
                 $"Notch edges at {left?.X:0.##} and {right?.X:0.##}, client width {ClientSize.Width:0.##}, " +
                 $"requested width {Width:0.##}, hit region width {_hitRegionWidth:0.##}.");

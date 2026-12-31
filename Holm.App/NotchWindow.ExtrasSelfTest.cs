@@ -186,5 +186,6 @@ public sealed partial class NotchWindow
         _settings.TrySetCity(null);
         _hovered = false;
         ApplyState(animate: false);
+        CheckDiscordPreviews(folder);
     }
 }

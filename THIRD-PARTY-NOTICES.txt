@@ -1,5 +1,10 @@
 Holm Local third-party notices
 
+Discord mark from Simple Icons (CC0 1.0).
+https://github.com/simple-icons/simple-icons/blob/bdb4f106a53f2468024038146b41b590200caa87/icons/discord.svg
+https://github.com/simple-icons/simple-icons/blob/bdb4f106a53f2468024038146b41b590200caa87/LICENSE.md
+Discord is a trademark of Discord Inc. Holm Local is independent of Discord.
+
 ZXing.Net 0.16.11   https://github.com/micjahn/ZXing.Net
 Michael Jahn and contributors. Apache License 2.0, included in LICENSE.
 Based on ZXing by the ZXing authors (https://github.com/zxing/zxing).

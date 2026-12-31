@@ -88,8 +88,7 @@ public sealed partial class NotchWindow
     /// <summary>Any peek or idle task card on its way: gone, so it can't show over the opening or closing notch.</summary>
     void ClearPopOuts()
     {
-        _peekTimer.Stop();
-        _peekActive = false;
+        EndPeek();
         _volumeTimer.Stop();
         _volumePeek = false;
         if (_taskVisible)

@@ -105,6 +105,7 @@ public sealed partial class NotchWindow
         var startPage = new MenuItem { Header = L10n.T("Start page…") };
         startPage.Click += (_, _) => Dispatcher.UIThread.Post(() => ShowHub(StartPage.Key), DispatcherPriority.Background);
         var customize = new MenuItem { Header = L10n.T("Customize") };
+        var position = new MenuItem { Header = L10n.T("Position") };
         customize.Items.Add(startPage);
         customize.Items.Add(new Separator());
         customize.Items.Add(collapsedSize);
@@ -122,6 +123,7 @@ public sealed partial class NotchWindow
         menu.Items.Add(extras);
         menu.Items.Add(usage);
         menu.Items.Add(settings);
+        menu.Items.Add(position);
         menu.Items.Add(customize);
         menu.Items.Add(_monitorSeparator);
         // one entry per display is inserted here when the menu opens
@@ -133,6 +135,7 @@ public sealed partial class NotchWindow
             FillTimerMenu();
             FillSleepMenu();
             FillBounceMenu(bounceLevel);
+            FillPositionMenu(position);
             ListScreens(menu);
             FillSizeMenu(collapsedSize, expanded: false);
             FillSizeMenu(expandedSize, expanded: true);

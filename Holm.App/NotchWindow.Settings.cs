@@ -66,7 +66,7 @@ public sealed partial class NotchWindow
                 Switch(L10n.T("Equalizer follows the music"), "", L10n.T("Reads volume without recording audio."),
                     s => s.ReactiveEqualizer, on => { _settings.ReactiveEqualizer = on; Save(); UpdateEqualizer(); }),
                 Switch(L10n.T("Drag notch position"), "\uE7C2", L10n.T("Drag the top edge left or right."),
-                    s => s.Draggable, on => { FinishPositionDrag(); _settings.Draggable = on; Save(); }, L10n.T("Reset Position"), ResetNotchPosition),
+                    s => s.Draggable, SetDraggable, L10n.T("Reset Position"), () => SetNotchPosition(null)),
                 Switch(L10n.T("Minimize when idle"), "\uE921", null, s => s.MiniIdle,
                     on => { _settings.MiniIdle = on; Save(); ApplyState(animate: true); }),
                 Switch(L10n.T("Pin time to the notch"), "\uE823", L10n.T("Keep the clock visible alongside weather, music and timers."),

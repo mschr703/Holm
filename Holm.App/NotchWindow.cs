@@ -134,7 +134,7 @@ public sealed partial class NotchWindow : Window
         _root.HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Center;
         _root.VerticalAlignment = Avalonia.Layout.VerticalAlignment.Top;
         _root.RenderTransformOrigin = new RelativePoint(0.5, 0, RelativeUnit.Relative);
-        _root.RenderTransform = new TransformGroup { Children = { _dragSkew, _notchScale } };
+        _root.RenderTransform = new TransformGroup { Children = { _dragSkew, _notchScale, _positionShift } };
         Content = _root;
 
         InitMotion();
@@ -159,6 +159,11 @@ public sealed partial class NotchWindow : Window
         // in device pixels, so it is worked out again, or the notch shows clipped into a stale, shifted rectangle.
         Screens.Changed += (_, _) => FitToScreen();
         ScalingChanged += (_, _) => FitToScreen();
+        // X11 may report a resize after the animation has already settled.
+        SizeChanged += (_, e) =>
+        {
+            if (e.WidthChanged && _requestedOffset != 0) UpdatePositionShift();
+        };
         UpdateHitRegion(_shapeW, _shapeH, _shapeScale);
         StartClock();
         ShowIdleStatus();
@@ -258,7 +263,7 @@ public sealed partial class NotchWindow : Window
         }
     }
 
-    /// <summary>Top centre of the primary screen.</summary>
+    /// <summary>Top edge of the selected screen, with room for an opening animation.</summary>
     void PositionWindow()
     {
         var screen = ChosenScreen();
@@ -269,7 +274,11 @@ public sealed partial class NotchWindow : Window
         // HOLM_DEV_TOP=300 puts the notch that many pixels down, to run it next to an installed Holm while developing.
         if (int.TryParse(Environment.GetEnvironmentVariable("HOLM_DEV_TOP"), out int down)) top += down;
 #endif
-        Position = new PixelPoint(NotchPlacement.Left(screen.Bounds.X, screen.Bounds.Right, width, _settings.NotchPosition), top);
+        var bounds = screen.Bounds;
+        Position = new PixelPoint(NotchPlacement.Left(bounds.X, bounds.Right, width, _settings.NotchPosition), top);
+        _requestedOffset = NotchPlacement.Offset(bounds.X, bounds.Right, width, _settings.NotchPosition) / screen.Scaling;
+        UpdatePositionShift();
+        ApplyHitRegion();
     }
 
     void OnMediaChanged(MediaInfo? info, bool trackChanged)
@@ -287,6 +296,7 @@ public sealed partial class NotchWindow : Window
     void ApplyState(bool animate)
     {
         animate &= _settings.Animations;
+        if (ShowingDiscord && (_hovered || _volumePeek || !_settings.DiscordPreview)) EndPeek();
         WatchClicksAway();
         if (_settings.NotchOnlyPopups) _mediaKeys?.Refresh();
         var target = _hovered ? NotchState.Expanded
@@ -337,7 +347,7 @@ public sealed partial class NotchWindow : Window
                 break;
             case NotchState.Task: (w, h, r) = (420, 60, 26); break;
             case NotchState.Volume: (w, h, r) = (250, 34, 17); break;
-            case NotchState.Peek: (w, h, r) = (320, 38, 19); break;
+            case NotchState.Peek: (w, h, r) = ShowingDiscord ? (372, 68, 25) : (320, 38, 19); break;
             case NotchState.Download: (w, h, r) = (330, 34, 17); break;
             case NotchState.Media:
                 (w, h, r) = (220, 32, 16);
@@ -621,6 +631,7 @@ public sealed partial class NotchWindow : Window
         double r = Math.Clamp(radius, 0, Math.Min(h, w / 2));
         double e = Math.Clamp(earSize, 0, Math.Min(MaxEar, h - r));
         // Scale changes are render transforms and don't need new paths or layout.
+        UpdatePositionShift(w + 2 * MaxEar);
         if (_drawnOutline == (w, h, r, e)) return;
         _drawnOutline = (w, h, r, e);
         double x = (BaseWidth - w) / 2;
@@ -672,8 +683,9 @@ public sealed partial class NotchWindow : Window
     {
         if (!_opened || TryGetPlatformHandle() is not { } handle) return;
         double scale = RenderScaling;
-        int left = (int)Math.Floor((Width - _hitRegionWidth) / 2 * scale);
-        int right = (int)Math.Ceiling((Width + _hitRegionWidth) / 2 * scale);
+        double centre = HitCentre;
+        int left = (int)Math.Floor((centre - _hitRegionWidth / 2) * scale);
+        int right = (int)Math.Ceiling((centre + _hitRegionWidth / 2) * scale);
         _platform.SetHitRegion(handle.Handle, left, 0, right - left, (int)Math.Ceiling(_hitRegionHeight * scale));
     }
 }

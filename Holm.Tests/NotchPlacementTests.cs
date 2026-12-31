@@ -41,6 +41,41 @@ public class NotchPlacementTests
     }
 
     [Fact]
+    public void The_same_edge_stays_pinned_as_the_shape_changes()
+    {
+        foreach (var dpi in new[] { 1, 1.25, 1.5, 2 })
+        foreach (var edge in new[] { 0, 1 })
+        {
+            int width = (int)(560 * dpi);
+            double offset = NotchPlacement.Offset(-1920, 0, width, edge) / dpi;
+            foreach (var view in new[] { 116, 170, 392, 480, 558 })
+            {
+                double centre = 280 + NotchPlacement.FitOffset(offset, 560, view, dpi);
+                double gap = edge == 0 ? centre - view / 2.0 : 560 - centre - view / 2.0;
+                Assert.InRange(gap * dpi, 0.99, 2);
+                double hit = view * 1.12;
+                double clickCentre = 280 + NotchPlacement.HitOffset(offset, 560, hit);
+                Assert.True(centre - view / 2.0 >= clickCentre - hit / 2);
+                Assert.True(centre + view / 2.0 <= clickCentre + hit / 2);
+            }
+        }
+    }
+
+    [Fact]
+    public void Dragging_past_an_edge_anchors_it_and_custom_positions_still_follow_the_pointer()
+    {
+        Assert.Equal(0, NotchPlacement.Fraction(-1920, 0, 170, -1930));
+        Assert.Equal(1, NotchPlacement.Fraction(-1920, 0, 170, -170));
+        Assert.Equal(0.5, NotchPlacement.Fraction(0, 400, 400, 0));
+        // A position in the old transparent margin becomes reachable.
+        double position = NotchPlacement.Fraction(0, 1920, 170, 1695);
+        Assert.Equal(140, NotchPlacement.Offset(0, 1920, 560, position));
+        Assert.Equal(0, NotchPlacement.Offset(-1920, 0, 560, 0.3));
+        Assert.Equal(0, NotchPlacement.Offset(-1920, 0, 560, null));
+        Assert.Equal(0, NotchPlacement.FitOffset(100, 400, 448, 1));
+    }
+
+    [Fact]
     public void Invalid_saved_position_falls_back_to_the_centre()
     {
         Assert.Equal(680, NotchPlacement.Left(0, 1920, 560, double.NaN));

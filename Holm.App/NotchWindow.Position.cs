@@ -1,7 +1,9 @@
 // Modified for Holm Local by mschr703 (2026).
 using System;
+using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.Media;
 using WinNotch;
 
 namespace Holm.App;
@@ -16,9 +18,55 @@ public sealed partial class NotchWindow
 
     bool _positionHeld, _positionMoved;
     IPointer? _positionPointer;
-    int _positionStartX, _positionLastX;
+    int _positionStartX, _positionLastX, _positionStartCentre;
     double? _positionBeforeDrag;
-    double _positionStartFraction;
+    readonly TranslateTransform _positionShift = new();
+    double _requestedOffset;
+
+    // Reserve room for the incoming and outgoing views at the same edge as the drawing.
+    double HitCentre => Width / 2 + NotchPlacement.HitOffset(_requestedOffset, Width, _hitRegionWidth);
+
+    void UpdatePositionShift(double? frameWidth = null)
+    {
+        double width = frameWidth ?? _backdrop.Width;
+        if (!double.IsFinite(width)) return;
+        double available = ClientSize.Width > 0 ? Math.Min(ClientSize.Width, Width) : Width;
+        double skew = _dragSkew.AngleX == 0 ? 0 : Math.Abs(Math.Tan(_dragSkew.AngleX * Math.PI / 180)) * _hSpring.Value;
+        _positionShift.X = NotchPlacement.FitOffset(_requestedOffset, available,
+            (width + 2 * skew) * _notchScale.ScaleX, RenderScaling);
+    }
+
+    void FillPositionMenu(MenuItem menu)
+    {
+        menu.Items.Clear();
+        void Preset(string label, double? fraction)
+        {
+            var item = new MenuItem
+            {
+                Header = label, ToggleType = MenuItemToggleType.Radio,
+                IsChecked = (_settings.NotchPosition ?? 0.5) == (fraction ?? 0.5),
+            };
+            item.Click += (_, _) => SetNotchPosition(fraction);
+            menu.Items.Add(item);
+        }
+        Preset(L10n.T("Left"), 0);
+        Preset(L10n.T("Centre"), null);
+        Preset(L10n.T("Right"), 1);
+        menu.Items.Add(new Separator());
+        var drag = new MenuItem
+        {
+            Header = L10n.T("Drag notch position"), ToggleType = MenuItemToggleType.CheckBox, IsChecked = _settings.Draggable,
+        };
+        drag.Click += (_, _) => SetDraggable(!_settings.Draggable);
+        menu.Items.Add(drag);
+    }
+
+    void SetDraggable(bool on)
+    {
+        FinishPositionDrag();
+        _settings.Draggable = on;
+        _settings.Save();
+    }
 
     void InitPositionDrag()
     {
@@ -49,9 +97,8 @@ public sealed partial class NotchWindow
         _positionHeld = true;
         _positionMoved = false;
         _positionStartX = ScreenX(e);
-        _positionLastX = Position.X;
+        _positionLastX = _positionStartCentre = Position.X + (int)Math.Round((Width / 2 + _positionShift.X) * RenderScaling);
         _positionBeforeDrag = _settings.NotchPosition;
-        _positionStartFraction = _settings.NotchPosition is { } fraction && double.IsFinite(fraction) ? fraction : 0.5;
         _expandDelay.Stop();
         _collapseDelay.Stop();
         SetHoverBoost(false);
@@ -67,10 +114,9 @@ public sealed partial class NotchWindow
         if (screen == null) { FinishPositionDrag(); return; }
         int delta = ScreenX(e) - _positionStartX;
         if (!_positionMoved && Math.Abs(delta) < DragThreshold * screen.Scaling) return;
-        int width = (int)Math.Round(Width * screen.Scaling);
-        int start = NotchPlacement.Left(screen.Bounds.X, screen.Bounds.Right, width, _positionStartFraction);
-        int x = Math.Clamp(start + delta, screen.Bounds.X, Math.Max(screen.Bounds.X, screen.Bounds.Right - width));
-        _settings.NotchPosition = NotchPlacement.Fraction(screen.Bounds.X, screen.Bounds.Right, width, x);
+        int width = (int)Math.Ceiling(_backdrop.Width * _notchScale.ScaleX * screen.Scaling) + 2;
+        int x = _positionStartCentre + delta;
+        _settings.NotchPosition = NotchPlacement.Fraction(screen.Bounds.X, screen.Bounds.Right, width, x - width / 2);
         _positionMoved = true;
         if (_settings.Jelly && _settings.Animations && x != _positionLastX)
             LeanWhileDragging(Math.Clamp((_positionLastX - x) / screen.Scaling * 3, -18, 18));
@@ -99,10 +145,10 @@ public sealed partial class NotchWindow
         if (_hovered && !PinnedClockOpen && !_island.IsPointerOver) _collapseDelay.Start();
     }
 
-    void ResetNotchPosition()
+    void SetNotchPosition(double? position)
     {
         FinishPositionDrag();
-        _settings.NotchPosition = null;
+        _settings.NotchPosition = position;
         _settings.Save();
         PositionWindow();
     }

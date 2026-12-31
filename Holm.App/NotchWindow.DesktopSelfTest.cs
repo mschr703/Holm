@@ -104,12 +104,16 @@ public sealed partial class NotchWindow
         SetExtra(Extra.Notifications, true);
         _notificationAccess = NotificationAccess.Allowed;
         await Visit("alerts");
+        Click("discord");
+        Check(_settings.DiscordPreview, "Discord preview switch missed.");
         Click("badge");
         Click("quiet");
         Click("silent");
         Click("save-alerts");
         Check(_settings.QuietHours && _settings.MutePopOuts && _settings.ClosedNotchMessages, "Alert switches missed.");
         await HubPicture("alerts");
+        Click("discord");
+        Check(!_settings.DiscordPreview, "Discord preview stayed enabled.");
         await Visit("ping");
         Click("allow-ping");
         Check(_settings.PingAuthenticator, "PingID consent missing.");

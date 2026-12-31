@@ -110,7 +110,7 @@ public sealed partial class NotchWindow
         Row(Extra.Clipboard, ClipboardGlyph, 0xFF238672, L10n.T("Clipboard history"),
             L10n.T("Keep the last 20 texts and images in memory. Private markers are respected. Unmarked secrets may appear. Switching off clears the list."));
         var notices = Row(Extra.Notifications, NoticeGlyph, 0xFF497AC8, L10n.T("Notifications"),
-            L10n.T("Show new desktop alerts in the notch. Open the list to read them. Switching off clears the list."));
+            L10n.T("Open the list to read new notifications. You can enable Discord previews under Alerts. Switching off clears the list."));
         var permissions = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
         var retry = HubTheme.Action(L10n.T("Try again"));
         retry.Click += (_, _) => { StartNotifications(ask: true); Refresh(); };

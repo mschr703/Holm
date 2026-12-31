@@ -16,6 +16,14 @@ Fahr oben in der Bildschirmmitte über die Notch. Über das Zahnrad oder einen
 Rechtsklick kommst du in die Einstellungen. Die Sprache kannst du unter
 „Language“ auf Deutsch stellen.
 
+Position
+
+Klicke mit der rechten Maustaste auf die Notch und wähle unter „Position“
+„Links“, „Mitte“ oder „Rechts“. Die Notch klappt am Rand zur Bildschirmmitte
+hin auf. Für eine freie Position aktiviere im selben Menü „Notch per Ziehen
+verschieben“ und ziehe die Notch am oberen Rand. Die Position bleibt auch
+dann gespeichert, wenn du das Ziehen wieder abschaltest.
+
 Uhrzeit und Akkustand
 
 Unter „Einstellungen“ → „Allgemein“ kannst du die Uhrzeit und den Akkustand
@@ -60,6 +68,18 @@ In einem neuen Profil sind Wetter, Songtexte, Verlauf und Meldungen aus.
 Der jeweilige Verlauf in Holm verschwindet beim Ausschalten. Unter
 „Meldungen“ findest du die Anzahl ungelesener Meldungen, Ruhezeit,
 Ausnahmen und ausgeblendete Apps. Das betrifft nur die Ansichten in Holm.
+
+Discord-Vorschau
+
+Schalte unter „Extras“ die Benachrichtigungen ein. Aktiviere dann bei
+„Meldungen“ die „Discord-Vorschau“, wenn du den Titel und eine Textzeile
+kurz in der geschlossenen Notch lesen möchtest. Andere können mitlesen.
+Die Vorschau ist anfangs aus und beachtet die oben genannten Regeln.
+
+Holm zeigt nur neue Desktop-Meldungen der Discord-App an. Was Discord
+ausblendet, bleibt verborgen. Wenn du im Betriebssystem keine Meldung
+bekommst, kann Holm auch keine Vorschau zeigen. Das runde Kürzel stammt
+aus dem Titel. Holm ruft keine Profilbilder oder Chats von Discord ab.
 
 Werkzeuge und Desktop
 

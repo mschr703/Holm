@@ -8,6 +8,12 @@ internal enum NotificationMode { Skip, Silent, Announce }
 
 internal static class NotificationRules
 {
+    // Only the source provided by the desktop can opt into this style. A title, URL or
+    // body mentioning Discord must never make another app's text appear on the notch.
+    internal static bool IsDiscord(string app) => app.Trim().ToLowerInvariant() is
+        "discord" or "discordptb" or "discord ptb" or "discordcanary" or "discord canary"
+        or "com.discordapp.discord" or "com.discordapp.discordptb" or "com.discordapp.discordcanary";
+
     internal static List<string> Clean(IEnumerable<string>? input)
         => (input ?? []).Where(v => !string.IsNullOrWhiteSpace(v) && v.Length <= 128 && !v.Any(char.IsControl))
             .Select(v => v.Trim()).Distinct(StringComparer.OrdinalIgnoreCase).Take(100).ToList();

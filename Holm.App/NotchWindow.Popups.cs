@@ -19,7 +19,11 @@ public sealed partial class NotchWindow
     static readonly IBrush TimerOrange = Brush("#FFFF9F0A"), ActionAccent = Look.Accent;
 
     // Peek: one line, for a few seconds
-    readonly Grid _peekView = new() { Margin = new Thickness(16, 0) };
+    readonly Border _peekView = new();
+    readonly Grid _peekLine = new() { Margin = new Thickness(16, 0) };
+    readonly Border _discordGlow = new() { IsVisible = false, IsHitTestVisible = false, ZIndex = 3 };
+    bool ShowingDiscord => _peekView.Child is DiscordNoticeCard;
+    bool CanPeek => !_hiddenForFullscreen && !HiddenByChoice && _state != NotchState.Expanded;
     readonly TextBlock _peekIcon = new() { FontFamily = IconFont, FontSize = 16, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 10, 0) };
     readonly TextBlock _peekText = new() { FontSize = 13, FontWeight = FontWeight.SemiBold, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis, MaxWidth = 170 };
     readonly TextBlock _peekValue = new() { FontSize = 13, FontWeight = FontWeight.SemiBold, VerticalAlignment = VerticalAlignment.Center };
@@ -43,12 +47,13 @@ public sealed partial class NotchWindow
         var left = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Left };
         left.Children.Add(_peekIcon);
         left.Children.Add(_peekText);
-        _peekView.Children.Add(left);
+        _peekLine.Children.Add(left);
         var right = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Right };
         right.Children.Add(_peekValue);
         right.Children.Add(_peekBattery);
-        _peekView.Children.Add(right);
-        _peekTimer.Tick += (_, _) => { _peekTimer.Stop(); _peekActive = false; ApplyState(animate: true); };
+        _peekLine.Children.Add(right);
+        _peekView.Child = _peekLine;
+        _peekTimer.Tick += (_, _) => { EndPeek(); ApplyState(animate: true); };
 
         _taskIconCircle.Child = _taskIcon;
         var texts = new StackPanel { Margin = new Thickness(11, 0, 10, 0), VerticalAlignment = VerticalAlignment.Center };
@@ -77,9 +82,10 @@ public sealed partial class NotchWindow
                   int? battery = null, bool charging = false, bool notification = false)
     {
         // A hidden notch has no pop-outs: one started now would only show up later, over the closing notch.
-        if (_hiddenForFullscreen || HiddenByChoice || _state == NotchState.Expanded) return;
+        if (!CanPeek) return;
 
-        _noticePeek = notification;
+        _discordGlow.IsVisible = false;
+        _peekView.Child = _peekLine;
         _peekIcon.Text = glyph ?? "";
         _peekIcon.Foreground = glyphBrush ?? Look.Ink;
         _peekIcon.IsVisible = glyph != null;
@@ -90,7 +96,12 @@ public sealed partial class NotchWindow
         _peekBattery.IsVisible = battery != null;
         _peekBattery.Level = battery ?? 0;
         _peekBattery.Charging = charging;
+        StartPeek(seconds, notification);
+    }
 
+    void StartPeek(double seconds, bool notification)
+    {
+        _noticePeek = notification;
         bool wasPeek = _state == NotchState.Peek;
         _peekActive = true;
         _peekTimer.Stop();
@@ -98,6 +109,18 @@ public sealed partial class NotchWindow
         _peekTimer.Start();
         ApplyState(animate: true);
         if (wasPeek && _state == NotchState.Peek) PulseNotch();
+    }
+
+    void EndPeek()
+    {
+        _peekTimer.Stop();
+        _peekActive = _noticePeek = false;
+        // Drop the text immediately. A later hover, volume change or shortcut must not reveal it again.
+        if (ShowingDiscord)
+        {
+            _peekView.Child = null;
+            _discordGlow.IsVisible = false;
+        }
     }
 
     /// <summary>Shows a card with up to two buttons in place of the closed notch; it stays until <see cref="HideTask"/>.</summary>
@@ -125,7 +148,7 @@ public sealed partial class NotchWindow
         if (!_taskVisible)
         {
             _taskVisible = true;
-            _peekActive = false;
+            EndPeek();
             _volumePeek = false;
             // The card takes the open notch's place: it closes, also under the mouse.
             EndTyping();

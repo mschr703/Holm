@@ -1,5 +1,10 @@
 # Holm Local changes
 
+## 2.10.3 (test build)
+
+- Added a Position menu for the left edge, centre, right edge and free dragging. The notch can now reach either edge of the selected display and opens towards the centre.
+- Added an optional Discord card under Alerts. It shows the desktop notification title, an initial and one line of text for a few seconds. It uses the existing notification permission, filters and quiet hours. Message previews default to off.
+
 ## [2.10.2](https://github.com/mschr703/Holm/releases/tag/v2.10.2)
 
 Forked from [Holm 2.10.1](https://github.com/ademerci/Holm/tree/575524cac9b09bf85e5816e0dd70369c7547bafd).

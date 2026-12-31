@@ -153,6 +153,7 @@ public sealed partial class NotchWindow
         if (DotTextBlock.Enabled) _backdrop.Children.Add(new Rectangle { Fill = DotMatrix.Grid(Look.Current.Ink), IsHitTestVisible = false });
         _backdrop.Children.Add(_artLayerA);
         _backdrop.Children.Add(_artLayerB);
+        _backdrop.Children.Add(_discordGlow);
         _backdrop.Children.Add(_edge);
         if (_prismRim != null) _backdrop.Children.Add(_prismRim);
 

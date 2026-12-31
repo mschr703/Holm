@@ -24,7 +24,7 @@ internal sealed class AppSettings
     public bool NotchBattery { get; set; }
     /// <summary>Allow moving the notch along the selected display's top edge.</summary>
     public bool Draggable { get; set; }
-    /// <summary>Saved horizontal centre as a fraction of the display width; null means centred.</summary>
+    /// <summary>Horizontal centre on the chosen display. Null centres it, 0 and 1 pin it to either edge.</summary>
     public double? NotchPosition { get; set; }
     /// <summary>Shrink to the mini pill while a maximized browser is in front, so the tabs under the notch can be clicked.</summary>
     public bool HideOverBrowsers { get; set; }
@@ -117,6 +117,8 @@ internal sealed class AppSettings
     public bool QuietHours { get; set; }
     public bool MutePopOuts { get; set; }
     public bool ClosedNotchMessages { get; set; }
+    /// <summary>Allow Discord titles and text on the closed notch. Other apps stay private.</summary>
+    public bool DiscordPreview { get; set; }
     public bool AiLauncher { get; set; }
     public bool NetworkTools { get; set; }
     public bool PingAuthenticator { get; set; }

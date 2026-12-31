@@ -152,8 +152,18 @@ public sealed partial class NotchWindow
         if (!_noticeDetails && _settings.ClosedNotchMessages) _unread = Math.Min(20, _unread + 1);
         if (_notices.Count > 20) _notices.RemoveAt(20);
         RenderNotices();
-        // Keep message content behind a deliberate click. Never expose the title or body in a pop-out.
-        if (mode == NotificationMode.Announce && !_taskVisible && !_menuOpen && _settingsWindow == null)
+        if (mode != NotificationMode.Announce || _taskVisible || _menuOpen || _settingsWindow != null || !CanPeek) return;
+        // A separate opt-in is required before a Discord alert may show message content.
+        // All other sources keep their title and body behind a deliberate click.
+        if (_settings.DiscordPreview && NotificationRules.IsDiscord(notice.App))
+        {
+            if (_volumePeek) return;
+            _peekView.Child = new DiscordNoticeCard(notice);
+            _discordGlow.Background = DiscordNoticeCard.Glow;
+            _discordGlow.IsVisible = true;
+            StartPeek(4.5, notification: true);
+        }
+        else
             ShowPeek(NoticeGlyph, NoticeName(notice), _notices.Count.ToString(), Dim, notification: true);
     }
 
@@ -173,8 +183,7 @@ public sealed partial class NotchWindow
     {
         if (_noticePeek)
         {
-            _peekTimer.Stop();
-            _noticePeek = _peekActive = false;
+            EndPeek();
             _peekText.Text = _peekValue.Text = "";
         }
     }

@@ -34,9 +34,8 @@ public sealed partial class NotchWindow
         if (!ClosesOnClickAway || _menuOpen || IsHolmUnderPointer()) return;
         Diag.Log("Closed by a click elsewhere");
         _expandDelay.Stop();
-        _peekTimer.Stop();
+        EndPeek();
         _volumeTimer.Stop();
-        _peekActive = false;
         _volumePeek = false;
         if (_taskVisible && _taskHide.IsEnabled) HideTask();
         if (_hovered && !PinnedClockOpen)

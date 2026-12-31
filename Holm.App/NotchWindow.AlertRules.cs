@@ -51,14 +51,17 @@ public sealed partial class NotchWindow
                 if (saved || !on)
                 {
                     if (!_settings.ClosedNotchMessages) _unread = 0;
-                    if (_settings.MutePopOuts || _settings.QuietHours) DismissNoticePeek();
+                    if (_settings.MutePopOuts || _settings.QuietHours || (ShowingDiscord && !_settings.DiscordPreview))
+                        DismissNoticePeek();
                     RenderNotices();
                 }
                 if (!saved) UnsavedExtra(on);
             }));
         }
-        Row("badge", "Unread badge", "Count new alerts until you open the list. Only the number appears on the closed notch.",
+        Row("badge", "Unread badge", "Count new alerts until you open the list.",
             () => _settings.ClosedNotchMessages, v => _settings.ClosedNotchMessages = v);
+        Row("discord", "Discord preview", "Show the sender and one line of text on the closed notch for a few seconds. Anyone looking at your screen can read it.",
+            () => _settings.DiscordPreview, v => _settings.DiscordPreview = v);
         Row("silent", "Mute all pop-ups", "Keep alerts in the list. This also silences exceptions.",
             () => _settings.MutePopOuts, v => _settings.MutePopOuts = v);
         Row("quiet", "Quiet hours", "Silence pop-ups on a daily schedule. Choose exceptions below.",

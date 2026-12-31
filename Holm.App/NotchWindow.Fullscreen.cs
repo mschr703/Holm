@@ -55,7 +55,7 @@ public sealed partial class NotchWindow
                 FinishPositionDrag();
                 _hovered = false;
                 _shownByShortcut = false;
-                _peekActive = false;
+                EndPeek();
                 _live.Stop();
                 ApplyState(animate: false);
                 Hide();
