@@ -31,6 +31,9 @@ public class ClaudeDesktopTests
     [InlineData("Usage: Weekly · all models: 25% used, Resets Thu, 10:45 PM", 10080, 25, 4320)]
     [InlineData("Nutzung: 5-Stunden-Limit: 0%, Wird um 23:45 zurückgesetzt", 300, 0, 60)]
     [InlineData("Usage: 5-hour limit: 100%, Resets at 12:45 AM", 300, 100, 120)]
+    [InlineData("Nutzung: Wöchentlich · alle Modelle: 37%, Zurücksetzung am Do., 22:45 und Wird automatisch komprimiert", 10080, 37, 4320)]
+    [InlineData("Usage: Weekly · all models: 25%, Resets Thu, 10:45 PM and context 83% used", 10080, 25, 4320)]
+    [InlineData("Nutzung: 5-Stunden-Limit: 19%, Wird um 23:45 zurückgesetzt und Kontext 73%", 300, 19, 60)]
     [InlineData("Nutzung: Aktuelle Sitzung: 1,5 %, Wird um 1:15 zurückgesetzt", 300, 1.5, 150)]
     [InlineData("Usage: Current session: 98.5%, Resets at 1:45\u202fAM", 300, 98.5, 180)]
     public void Uses_the_explicit_window_and_local_reset_from_the_badge(string text, int minutes, double percent, int until)
@@ -52,7 +55,7 @@ public class ClaudeDesktopTests
     public void Unrelated_or_invalid_numbers_are_never_plan_usage(string text)
     {
         Assert.Null(ClaudeDesktop.Button(text, Now, Zone));
-        Assert.Null(ClaudeDesktop.Button(new string('x', 221), Now, Zone));
+        Assert.Null(ClaudeDesktop.Button("Usage: Current session: 59%, " + new string('x', 321), Now, Zone));
     }
 
     [Theory]

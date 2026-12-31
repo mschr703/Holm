@@ -60,7 +60,14 @@ internal static partial class ClaudeDesktop
 
     internal static AiUsageLimit? Button(string? label, DateTime utc, TimeZoneInfo zone)
     {
-        if (label is not { Length: > 0 and <= 220 }) return null;
+        if (label is not { Length: > 0 and <= 320 }) return null;
+        // The Code tab appends a separate context/compaction indicator, sometimes with its own percentage.
+        // Keep only the plan portion of the button. Never interpret context as another quota.
+        int percent = label.IndexOf('%');
+        if (percent < 0) return null;
+        string separator = label.StartsWith("Nutzung:", StringComparison.OrdinalIgnoreCase) ? " und " : " and ";
+        int context = label.IndexOf(separator, percent, StringComparison.OrdinalIgnoreCase);
+        if (context > percent) label = label[..context];
         var match = ButtonFormat().Match(label);
         if (!match.Success || Window(match.Groups[1].Value) is not (> 0 and var minutes)
             || !double.TryParse(match.Groups[2].Value.Replace(',', '.'), NumberStyles.AllowDecimalPoint,

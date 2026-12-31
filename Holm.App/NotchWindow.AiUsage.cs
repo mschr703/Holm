@@ -215,7 +215,7 @@ public sealed partial class NotchWindow
                 try
                 {
                     var meters = await Task.Run(() => _claudeDesktop!.Read(token), token)
-                        .WaitAsync(TimeSpan.FromSeconds(3), token);
+                        .WaitAsync(TimeSpan.FromSeconds(6), token);
                     limits = meters.Select(m => new AiUsageLimit(m.Percent, m.WindowMinutes, m.ResetsAt)).ToArray();
                 }
                 catch (Exception ex) when (ex is not OutOfMemoryException) { }
