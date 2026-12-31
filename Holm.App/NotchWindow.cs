@@ -76,6 +76,7 @@ public sealed partial class NotchWindow : Window
         _audio = platform.Audio;
         _autostart = platform.Autostart;
         _notifications = platform.Notifications;
+        _claudeDesktop = platform.ClaudeDesktop;
         _clipboardPlatform = platform.Clipboard;
         InitDevices(platform);
         InitMixer(platform);

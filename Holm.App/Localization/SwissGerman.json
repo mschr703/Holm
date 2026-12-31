@@ -592,5 +592,13 @@
   "Removable drive": "Wechseldatenträger",
   "{0} · {1} free": "{0} · {1} frei",
   "Handy": "Handy",
-  "These keys are unavailable or managed by the desktop.": "Diese Tasten fehlen oder werden vom Desktop verwaltet."
+  "These keys are unavailable or managed by the desktop.": "Diese Tasten fehlen oder werden vom Desktop verwaltet.",
+  "No reading yet": "Noch kein Messwert",
+  "Waiting for a limit from a Claude Code terminal session.": "Wartet auf eine Limitmeldung von Claude Code im Terminal.",
+  "Open Claude Desktop and make sure its usage button is visible.": "Öffne Claude Desktop und prüfe, ob „Nutzung“ sichtbar ist.",
+  "For both limits, leave the usage menu open in Claude for a few seconds.": "Für beide Limits öffne in Claude kurz „Nutzung“ und warte fünf Sekunden.",
+  "Shows the limit on Claude’s usage button. Open the usage menu for a few seconds to see both limits.": "Zeigt das Limit auf der Claude-Schaltfläche „Nutzung“. Lass das Menü für beide Limits einige Sekunden offen.",
+  "Terminal only. A recent status line report takes priority over Claude Desktop. Your custom status line is preserved.": "Fürs Terminal. Aktuelle Werte aus der Statuszeile haben Vorrang vor Claude Desktop. Deine eigene Statuszeile bleibt erhalten.",
+  "Connect Claude Desktop?": "Claude Desktop verbinden?",
+  "Read the usage button and limit bars in the installed Claude app through Windows accessibility? Only percentages and reset times stay in memory. Holm will not open chats or send input.": "Darf Holm über die Windows-Barrierefreiheit die Anzeige „Nutzung“ und ihre Balken in der Claude-App lesen? Nur Prozentwerte und Resetzeiten bleiben im Arbeitsspeicher. Holm öffnet keine Chats und tätigt keine Eingaben."
 }

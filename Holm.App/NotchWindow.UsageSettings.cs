@@ -22,7 +22,11 @@ public sealed partial class NotchWindow
     {
         var panel = new StackPanel { Spacing = 12 };
         var codex = Provider(AiTool.Codex, L10n.T("Uses your signed-in Codex CLI to check limits with OpenAI every five minutes."));
-        var claude = Provider(AiTool.ClaudeCode, L10n.T("Receives limits from Claude Code’s status line after each response. Your own status line is never replaced."));
+        (Button Button, TextBlock Status)? desktop = _claudeDesktop == null ? null : Provider(AiTool.ClaudeDesktop,
+            L10n.T("Shows the limit on Claude’s usage button. Open the usage menu for a few seconds to see both limits."));
+        var claude = Provider(AiTool.ClaudeCode, _claudeDesktop == null
+            ? L10n.T("Receives limits from Claude Code’s status line after each response. Your own status line is never replaced.")
+            : L10n.T("Terminal only. A recent status line report takes priority over Claude Desktop. Your custom status line is preserved."));
         var rings = new CheckBox { Content = L10n.T("Show usage rings in the closed notch"), IsChecked = _settings.AiRings };
         rings.IsCheckedChanged += (_, _) =>
         {
@@ -41,6 +45,7 @@ public sealed partial class NotchWindow
         void Refresh()
         {
             Update(AiTool.Codex, codex, _settings.CodexUsage, _codexStatus);
+            if (desktop is { } app) Update(AiTool.ClaudeDesktop, app, DesktopEnabled, _desktopStatus);
             Update(AiTool.ClaudeCode, claude, _settings.ClaudeUsage, _claudeStatus);
             refresh.IsEnabled = _settings.AiUsage && !_aiReading;
             updateFeeds();
@@ -48,9 +53,15 @@ public sealed partial class NotchWindow
         void Update(AiTool tool, (Button Button, TextBlock Status) row, bool enabled, string? message)
         {
             row.Button.Content = enabled ? L10n.T("Disconnect") : L10n.T("Connect");
-            var report = _aiUsage.FirstOrDefault(u => u.Tool == tool);
+            var report = tool switch
+            {
+                AiTool.ClaudeDesktop => _desktopReport,
+                AiTool.ClaudeCode => _terminalReport,
+                _ => _aiUsage.FirstOrDefault(u => u.Tool == tool),
+            };
             row.Status.Text = !enabled ? L10n.T("Off") : message ??
-                (report != null ? L10n.Format("{0:0}% used · {1}", report.Percent, LimitReset(report.ReportedAt))
+                (report != null ? WindowName(report.Limits[0].WindowMinutes) + " · " +
+                    L10n.Format("{0:0}% used · {1}", report.Percent, LimitReset(report.ReportedAt))
                     : L10n.T("Checking limits…"));
         }
         bool SetConnection(AiTool tool, bool enabled)
@@ -73,6 +84,13 @@ public sealed partial class NotchWindow
             _settingsWindow?.ShowDialog(L10n.T("Connect Codex?"),
                 L10n.T("Holm Local will run the installed Codex CLI to request usage limits. Sign in through Codex. Holm Local does not read your login files or conversations."),
                 (L10n.T("Cancel"), () => { }), (L10n.T("Connect"), () => SetConnection(AiTool.Codex, true)));
+        };
+        if (desktop is { } desktopRow) desktopRow.Button.Click += (_, _) =>
+        {
+            if (DesktopEnabled) { SetConnection(AiTool.ClaudeDesktop, false); return; }
+            _settingsWindow?.ShowDialog(L10n.T("Connect Claude Desktop?"),
+                L10n.T("Read the usage button and limit bars in the installed Claude app through Windows accessibility? Only percentages and reset times stay in memory. Holm will not open chats or send input."),
+                (L10n.T("Cancel"), () => { }), (L10n.T("Connect"), () => SetConnection(AiTool.ClaudeDesktop, true)));
         };
         claude.Button.Click += (_, _) =>
         {

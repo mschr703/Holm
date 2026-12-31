@@ -14,6 +14,7 @@ using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Threading;
 using Holm.App.Controls;
+using Holm.Platform;
 using WinNotch;
 
 namespace Holm.App;
@@ -41,6 +42,7 @@ internal sealed class UsageRing
     public static string NameOf(AiTool tool) => tool switch
     {
         AiTool.ClaudeCode => "Claude Code",
+        AiTool.ClaudeDesktop => "Claude Desktop",
         AiTool.Codex => "Codex",
         _ => tool.ToString(),
     };
@@ -68,16 +70,16 @@ internal sealed class UsageRing
         Root = new Grid { Width = size, Height = size, Children = { track, _arc, _mark } };
     }
 
-    public void Update(AiUsageSnapshot usage)
+    public void Update(AiTool tool, AiUsageSnapshot? usage)
     {
-        if (_markFor != usage.Tool)
+        if (_markFor != tool)
         {
-            _markFor = usage.Tool;
-            _mark.Child = AiMarks.For(usage.Tool, Math.Round(_size * 0.46), Look.Ink);
+            _markFor = tool;
+            _mark.Child = AiMarks.For(tool, Math.Round(_size * 0.46), Look.Ink);
         }
-        _arc.Stroke = ColorOf(usage.Percent);
-        _arc.Data = Arc(_size / 2, _radius, Math.Clamp(usage.Percent ?? 0, 0, 100));
-        _arc.Opacity = usage.IsStale ? 0.45 : 1; // an old reading is dimmed, as Codenotch does
+        _arc.Stroke = ColorOf(usage?.Percent);
+        _arc.Data = usage?.Percent is { } p ? Arc(_size / 2, _radius, Math.Clamp(p, 0, 100)) : null;
+        _arc.Opacity = usage?.IsStale == true ? 0.45 : 1;
     }
 
     /// <summary>The arc from twelve o'clock, clockwise.</summary>
@@ -129,9 +131,13 @@ public sealed partial class NotchWindow
     NotchButton _aiToolBtn = null!;
 
     CancellationTokenSource? _usageLifetime;
+    readonly IClaudeDesktopPlatform? _claudeDesktop;
+    readonly ClaudeReadings _desktopReadings = new();
+    bool DesktopEnabled => _settings.ClaudeDesktopUsage && _claudeDesktop != null;
+    AiUsageSnapshot? _terminalReport, _desktopReport;
     AiUsageSnapshot? _codexReport;
     DateTime _nextCodexRead;
-    string? _codexStatus, _claudeStatus;
+    string? _codexStatus, _claudeStatus, _desktopStatus;
     event Action? UsageChanged;
 
     void StartAiUsage()
@@ -143,8 +149,20 @@ public sealed partial class NotchWindow
             return;
         }
         _usageLifetime = new CancellationTokenSource();
-        _aiTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(30) };
-        _aiTimer.Tick += (_, _) => { CheckUsageFeeds(); _ = RefreshAiUsageAsync(); };
+        // While Claude is in front, pick up its optional second meter during a short visit to the usage menu.
+        // In the background the only extra work between regular polls is a foreground window comparison.
+        _aiTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(DesktopEnabled ? 5 : 30) };
+        int ticks = 0;
+        _aiTimer.Tick += (_, _) =>
+        {
+            if (!DesktopEnabled || ++ticks >= 6)
+            {
+                ticks = 0;
+                CheckUsageFeeds();
+            }
+            else if (_claudeDesktop?.IsForeground != true) return;
+            _ = RefreshAiUsageAsync();
+        };
         _aiTimer.Start();
         CheckUsageFeeds();
         _ = RefreshAiUsageAsync();
@@ -161,7 +179,8 @@ public sealed partial class NotchWindow
         _aiReading = false;
         _aiUsage = Array.Empty<AiUsageSnapshot>();
         if (!_settings.CodexUsage) { _codexReport = null; _codexStatus = null; _nextCodexRead = default; }
-        if (!_settings.ClaudeUsage) _claudeStatus = null;
+        if (!_settings.ClaudeUsage) { _claudeStatus = null; _terminalReport = null; }
+        if (!DesktopEnabled) { _desktopStatus = null; _desktopReport = null; _desktopReadings.Clear(); }
     }
 
     static string? CodexExecutable()
@@ -187,9 +206,25 @@ public sealed partial class NotchWindow
                 try { claude = await Task.Run(() => ClaudeStatus.Read(ClaudeStatus.Cache, now), token); }
                 catch (Exception ex) when (ex is not OutOfMemoryException) { }
                 if (token.IsCancellationRequested) return;
-                _claudeStatus = claude == null ? L10n.T("Waiting for Claude Code. Start a new session and send a prompt.") : null;
-                if (claude != null) reports.Add(claude);
+                _terminalReport = claude;
+                _claudeStatus = claude == null ? L10n.T("Waiting for a limit from a Claude Code terminal session.") : null;
             }
+            if (DesktopEnabled)
+            {
+                AiUsageLimit[] limits = [];
+                try
+                {
+                    var meters = await Task.Run(() => _claudeDesktop!.Read(token), token)
+                        .WaitAsync(TimeSpan.FromSeconds(3), token);
+                    limits = meters.Select(m => new AiUsageLimit(m.Percent, m.WindowMinutes, m.ResetsAt)).ToArray();
+                }
+                catch (Exception ex) when (ex is not OutOfMemoryException) { }
+                if (token.IsCancellationRequested) return;
+                _desktopReport = _desktopReadings.Update(limits, DateTime.UtcNow);
+                _desktopStatus = _desktopReport == null
+                    ? L10n.T("Open Claude Desktop and make sure its usage button is visible.") : null;
+            }
+            if (ClaudeReadings.Select(_terminalReport, _desktopReport) is { } selected) reports.Add(selected);
             if (_settings.CodexUsage && (manual || now >= _nextCodexRead))
             {
                 _nextCodexRead = now.AddMinutes(5);
@@ -248,11 +283,13 @@ public sealed partial class NotchWindow
     /// </summary>
     double PlaceAiWings(NotchState target, bool mini)
     {
-        var ringed = RingTools(_aiUsage);
-        bool on = _settings.AiUsage && _settings.AiRings && !mini && !_hiddenForFullscreen && ringed.Count > 0
+        // Reserve each connected provider's place even before the first reading and between resets.
+        bool on = _settings.AiRings && !mini && !_hiddenForFullscreen
                   && target is NotchState.Idle or NotchState.Media or NotchState.Timer;
-        var left = on && ringed.Count > 1 ? ringed[0] : null;
-        var right = on ? ringed[^1] : null;
+        AiTool? claude = DesktopEnabled && !_aiUsage.Any(x => x.Tool == AiTool.ClaudeCode)
+            ? AiTool.ClaudeDesktop : _settings.ClaudeUsage ? AiTool.ClaudeCode : null;
+        AiTool? left = on && _settings.CodexUsage ? claude : null;
+        AiTool? right = !on ? null : _settings.CodexUsage ? AiTool.Codex : claude;
         if (left != null || right != null) EnsureAiWings();
         if (_aiLeft is { } l) ShowWing(l, left);
         if (_aiRight is { } r) ShowWing(r, right);
@@ -266,23 +303,17 @@ public sealed partial class NotchWindow
         return (left != null ? AiWing : 0) + (right != null ? AiWing : 0);
     }
 
-    static readonly AiTool[] RingOrder = { AiTool.ClaudeCode, AiTool.Codex };
-
-    /// <summary>The tools that get a ring in the closed notch, the left one first; a single one sits on the right.</summary>
-    internal static IReadOnlyList<AiUsageSnapshot> RingTools(IReadOnlyList<AiUsageSnapshot> usage)
-        => RingOrder.Select(tool => usage.FirstOrDefault(u => u.Tool == tool))
-                    .Where(u => u?.Percent != null)
-                    .Take(2).Select(u => u!).ToList();
-
-    void ShowWing((StackPanel Panel, UsageRing Ring, TextBlock Number) wing, AiUsageSnapshot? usage)
+    void ShowWing((StackPanel Panel, UsageRing Ring, TextBlock Number) wing, AiTool? slot)
     {
-        bool on = usage != null;
-        if (usage != null)
+        bool on = slot != null;
+        if (slot is { } tool)
         {
-            wing.Ring.Update(usage);
-            wing.Number.Text = usage.Percent is { } p ? p.ToString("0", CultureInfo.InvariantCulture) + "%" : "–";
-            wing.Number.Foreground = usage.IsStale ? HubTheme.Dim : Look.Ink;
-            Avalonia.Automation.AutomationProperties.SetName(wing.Panel, L10n.Format("{0} usage {1}", UsageRing.NameOf(usage.Tool), wing.Number.Text));
+            var usage = _aiUsage.FirstOrDefault(u => u.Tool == tool);
+            wing.Ring.Update(tool, usage);
+            wing.Number.Text = usage?.Percent is { } p ? p.ToString("0", CultureInfo.InvariantCulture) + "%" : "–";
+            wing.Number.Foreground = usage?.IsStale == false ? Look.Ink : HubTheme.Dim;
+            string value = usage?.Percent == null ? L10n.T("No reading yet") : wing.Number.Text;
+            Avalonia.Automation.AutomationProperties.SetName(wing.Number, L10n.Format("{0} usage {1}", UsageRing.NameOf(tool), value));
         }
         wing.Panel.IsHitTestVisible = on;
         double to = on ? 1 : 0;
@@ -338,7 +369,7 @@ public sealed partial class NotchWindow
     /// <summary>Called as the notch opens: from a ring, it opens straight on the AI page.</summary>
     void OpenFromAiRing()
     {
-        if (!_aiRingHot || !_settings.AiUsage || _aiUsage.Count == 0) return;
+        if (!_aiRingHot || !_settings.AiUsage) return;
         _aiRingHot = false;
         if (_tool != Tool.Ai) ShowTool(Tool.Ai);
     }
@@ -356,11 +387,16 @@ public sealed partial class NotchWindow
     {
         var page = new StackPanel { Spacing = 12, Margin = new Thickness(2, 0, 4, 0) };
         page.Children.Add(new TextBlock { Text = L10n.T("AI usage"), FontSize = 11, Foreground = HubTheme.Dim });
-        if (_settings.ClaudeUsage && _claudeStatus != null) page.Children.Add(Note("Claude Code · " + _claudeStatus));
+        if (DesktopEnabled && _desktopStatus != null && !usage.Any(r => r.Tool == AiTool.ClaudeCode))
+            page.Children.Add(Note("Claude Desktop · " + _desktopStatus));
+        else if (!DesktopEnabled && _settings.ClaudeUsage && _claudeStatus != null)
+            page.Children.Add(Note("Claude Code · " + _claudeStatus));
         if (_settings.CodexUsage && _codexStatus != null) page.Children.Add(Note("Codex · " + _codexStatus));
-        if (usage.Count == 0 && _codexStatus == null && _claudeStatus == null && _settings.AdditionalUsage.Count == 0)
+        if (usage.Count == 0 && _codexStatus == null && _claudeStatus == null && _desktopStatus == null && _settings.AdditionalUsage.Count == 0)
             page.Children.Add(Note(L10n.T("Checking limits…")));
         foreach (var provider in usage) page.Children.Add(AiSection(provider, nowUtc));
+        if (usage.Any(r => r.Tool == AiTool.ClaudeDesktop && r.Limits.Count == 1))
+            page.Children.Add(Note(L10n.T("For both limits, leave the usage menu open in Claude for a few seconds.")));
         AddUsageFeeds(page, nowUtc);
         return page;
     }
@@ -370,7 +406,7 @@ public sealed partial class NotchWindow
         var section = new StackPanel { Spacing = 7 };
         var header = new DockPanel();
         var ring = new UsageRing(23);
-        ring.Update(usage);
+        ring.Update(usage.Tool, usage);
         DockPanel.SetDock(ring.Root, Dock.Left);
         header.Children.Add(ring.Root);
         var stamp = new TextBlock

@@ -61,7 +61,7 @@ internal static class AiMarks
     /// <summary>The mark at <paramref name="size"/> pixels, in <paramref name="brush"/> or its own colour.</summary>
     public static Control For(AiTool tool, double size, IBrush brush) => tool switch
     {
-        AiTool.ClaudeCode => Claude(size, brush),
+        AiTool.ClaudeCode or AiTool.ClaudeDesktop => Claude(size, brush),
         AiTool.Codex => new Viewbox { Width = size, Height = size, Child = Knot(brush) },
         _ => new TextBlock { Text = "AI", FontSize = size * 0.7, Foreground = brush },
     };

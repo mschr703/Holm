@@ -6,7 +6,7 @@ using System.Text.Json;
 
 namespace WinNotch;
 
-internal enum AiTool { ClaudeCode, Codex }
+internal enum AiTool { ClaudeCode, Codex, ClaudeDesktop }
 
 internal sealed record AiUsageLimit(double UsedPercent, int? WindowMinutes, DateTime? ResetsAt);
 

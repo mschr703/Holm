@@ -36,6 +36,7 @@ New tools are optional. Web requests disclose the connection's IP address to the
 | Integration | Inputs | Retention |
 | --- | --- | --- |
 | [Codex](Holm.Core/CodexUsage.cs) | The installed CLI’s stdio replies to initialization and `account/rateLimits/read` | Numeric quota windows in process memory |
+| [Claude Desktop on Windows](Holm.Platform.Windows/WindowsClaudeDesktop.cs) | Windows accessibility labels on the installed Claude app’s usage button, named progress bars and their reset captions | Usage percentages, durations and timestamps in memory |
 | [Claude Code](Holm.Core/ClaudeStatus.cs) | Status line JSON passed on stdin by Claude Code | Provider, usage percentages, window durations, report time and reset timestamps in `claude-usage.json` |
 | Antigravity | Local `agy usage --json` or a linked report | Quota summaries in memory |
 | GitHub Copilot | `gh api` for personal AI credit usage or a linked report | Credit summaries in memory |
@@ -45,7 +46,9 @@ Holm keeps enabled provider IDs and selected report paths in settings. A linked 
 
 Use a trusted installation of the CLI and keep your PATH under your control. Enabling Codex allows Holm Local to start that program. Codex may contact OpenAI and handles its own authentication. Holm Local does not request a session, send a prompt or open credential files, transcripts or chat databases.
 
-Claude Code can include other fields such as the working directory in the input it sends to status line programs. The handler extracts only the two rate-limit windows. It never follows a transcript path. Connecting needs your confirmation before writing the `statusLine` property under `CLAUDE_CONFIG_DIR` or `~/.claude`. Custom commands are preserved. Disconnect before moving the executable.
+Claude Desktop has its own opt-in. Holm checks the package family and the owning process of the Claude window, then asks Windows for matching usage controls. It does not open a window, click, capture screenshots, inspect browser tabs, read chats or access login files. The check runs about every 30 seconds in the background and every five seconds when Claude is in front. Support depends on the app's German or English accessibility labels. The second meter expires after 15 minutes or earlier on a reset or a changed badge. Disconnecting clears the readings.
+
+Claude Code can include other fields such as the working directory in the input it sends to status line programs. The handler extracts only the two rate-limit windows. It never follows a transcript path. Connecting needs your confirmation before writing the `statusLine` property under `CLAUDE_CONFIG_DIR` or `~/.claude`. Custom commands are preserved. Disconnect before moving the executable. Fresh terminal reports take precedence. Holm never combines windows from the terminal and desktop sources.
 
 ## Local files and removal
 

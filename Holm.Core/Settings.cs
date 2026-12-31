@@ -136,7 +136,9 @@ internal sealed class AppSettings
     public bool Notifications { get; set; }
     public bool CodexUsage { get; set; }
     public bool ClaudeUsage { get; set; }
-    [JsonIgnore] public bool AiUsage => CodexUsage || ClaudeUsage || AdditionalUsage is { Count: > 0 };
+    public bool ClaudeDesktopUsage { get; set; }
+    [JsonIgnore] public bool AiUsage => CodexUsage || ClaudeUsage || (ClaudeDesktopUsage && OperatingSystem.IsWindows())
+        || AdditionalUsage is { Count: > 0 };
     public bool AiRings { get; set; } = true;
     /// <summary>Large clock view: show seconds next to the time.</summary>
     public bool ClockShowSeconds { get; set; } = true;
@@ -258,12 +260,18 @@ internal sealed class AppSettings
     }
     internal bool TrySetUsage(AiTool tool, bool enabled, string? folder = null)
     {
-        bool codex = CodexUsage, claude = ClaudeUsage;
-        if (tool == AiTool.Codex) CodexUsage = enabled;
-        else ClaudeUsage = enabled;
+        bool codex = CodexUsage, claude = ClaudeUsage, desktop = ClaudeDesktopUsage;
+        switch (tool)
+        {
+            case AiTool.Codex: CodexUsage = enabled; break;
+            case AiTool.ClaudeCode: ClaudeUsage = enabled; break;
+            case AiTool.ClaudeDesktop: ClaudeDesktopUsage = enabled; break;
+            default: return false;
+        }
         if (ReadOnly || TrySave(folder)) return true;
         CodexUsage = codex;
         ClaudeUsage = claude;
+        ClaudeDesktopUsage = desktop;
         return false;
     }
 

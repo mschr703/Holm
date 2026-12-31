@@ -263,8 +263,36 @@ public sealed partial class NotchWindow
             new AiUsageSnapshot(AiTool.ClaudeCode, now.AddMinutes(-1), new AiUsageLimit[] { new(32, 300, now.AddMinutes(52)), new(68, 10080, now.AddDays(3)) }),
             new AiUsageSnapshot(AiTool.Codex, now, new AiUsageLimit[] { new(74, 300, now.AddMinutes(16)), new(41, 10080, now.AddDays(2)) }),
         };
-        ShowAiUsage(samples);
         _hovered = false;
+        // A connected provider must remain discoverable if only Codex has a report.
+        ShowAiUsage([samples[1]]);
+        ApplyState(animate: false);
+        if (!AiWingsShown.Left || !AiWingsShown.Right || _aiLeft?.Number.Text != "–" || _aiRight?.Number.Text != "74%")
+            throw new InvalidOperationException("Claude disappeared or showed a made-up percentage.");
+        ShowAiUsage([]);
+        ApplyState(animate: false);
+        if (_aiLeft?.Number.Text != "–" || _aiRight?.Number.Text != "–")
+            throw new InvalidOperationException("Expired measurements survived in the notch.");
+        _aiRingHot = true;
+        OpenFromAiRing();
+        if (_tool != Tool.Ai) throw new InvalidOperationException("An empty ring did not open the usage page.");
+        ShowTool(Tool.None);
+        _settings.CodexUsage = false;
+        ShowAiUsage([samples[0] with { Limits = [new(0, 300, now.AddMinutes(22))] }]);
+        ApplyState(animate: false);
+        if (AiWingsShown.Left || !AiWingsShown.Right || _aiRight?.Number.Text != "0%")
+            throw new InvalidOperationException("A real zero must remain visible for Claude alone.");
+        _settings.CodexUsage = true;
+        if (_claudeDesktop != null)
+        {
+            _settings.ClaudeDesktopUsage = true;
+            ShowAiUsage([new(AiTool.ClaudeDesktop, now, [new(63, 10080, now.AddDays(1))]), samples[1]]);
+            ApplyState(animate: false);
+            if (!AiWingsShown.Left || _aiLeft?.Number.Text != "63%" || _aiRight?.Number.Text != "74%")
+                throw new InvalidOperationException("The Claude Desktop badge must coexist with Codex.");
+            _settings.ClaudeDesktopUsage = false;
+        }
+        ShowAiUsage(samples);
         ApplyState(animate: false);
         await Task.Delay(350);
         if (!AiWingsShown.Left || !AiWingsShown.Right) throw new InvalidOperationException("The usage rings are missing.");
@@ -427,6 +455,19 @@ public sealed partial class NotchWindow
         Provider(AiTool.Codex);
         Dialog("Cancel");
         if (_settings.AiUsage) throw new InvalidOperationException("Cancel connected a provider.");
+        if (_claudeDesktop != null)
+        {
+            Provider(AiTool.ClaudeDesktop);
+            Dialog("Cancel");
+            if (_settings.AiUsage) throw new InvalidOperationException("Desktop usage opted in on cancel.");
+            Provider(AiTool.ClaudeDesktop);
+            Dialog("Connect");
+            if (!_settings.AiUsage || !DesktopEnabled || _settings.ClaudeUsage || File.ReadAllText(file) != fixture)
+                throw new InvalidOperationException("Desktop usage changed terminal settings.");
+            Provider(AiTool.ClaudeDesktop);
+            if (_settings.AiUsage || DesktopEnabled || _desktopReport != null)
+                throw new InvalidOperationException("Desktop usage did not disconnect.");
+        }
         Provider(AiTool.Codex);
         Dialog("Connect");
         if (!_settings.CodexUsage || _settings.ClaudeUsage) throw new InvalidOperationException("Incorrect Codex selection.");
