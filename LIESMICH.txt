@@ -3,10 +3,14 @@ https://github.com/mschr703/Holm
 
 So startest du
 
-Entpacke das Archiv an einen Ort, an dem die App bleiben kann. Starte unter
-Windows die EXE mit „test-build“ im Namen. Unter Linux startest du die Datei mit
-der Endung „-linux-x64“. Der portable Testbuild ist nicht digital signiert.
-Die App benötigt kein Holm-Konto und hat keinen automatischen Updater.
+Entpacke das ganze Archiv an einen Ort, an dem die App bleiben kann. Starte
+unter Windows „Holm.exe“. Unter Linux öffnest du den entpackten Ordner im
+Terminal und gibst ./Holm ein. Die .NET-Laufzeit ist im Paket enthalten.
+Bei Testversionen enthält der Dateiname zusätzlich „test-build“.
+
+Die Programme sind nicht digital signiert. Die Prüfsummen der beiden Archive
+stehen in SHA256SUMS.txt auf der jeweiligen GitHub-Release-Seite.
+Holm Local benötigt kein Holm-Konto und hat keinen automatischen Updater.
 
 Fahr oben in der Bildschirmmitte über die Notch. Über das Zahnrad oder einen
 Rechtsklick kommst du in die Einstellungen. Die Sprache kannst du unter
