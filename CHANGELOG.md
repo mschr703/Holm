@@ -1,5 +1,10 @@
 # Holm Local changes
 
+## [2.10.5](https://github.com/mschr703/Holm/releases/tag/v2.10.5)
+
+- Turn on ChatGPT alerts under Alerts to see a short status card for a response, a question or an approval request. Holm uses desktop notifications and keeps chat titles and answer previews out of the card and the matching list entries.
+- Questions and approval requests stay visible longer. A simultaneous completion cannot replace them. The switch is included in settings exports and starts off for older backups.
+
 ## [2.10.4](https://github.com/mschr703/Holm/releases/tag/v2.10.4)
 
 - Joining a call opens the detached Discord notch from the edge nearest the main notch. The timer and portraits follow the outline into place. The motion follows the existing animation and bounce settings.

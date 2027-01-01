@@ -39,7 +39,7 @@ internal sealed record SettingsBackup(int Version, bool StartAtSignIn, AppSettin
                 if (!Portable(p)) info.Properties.Remove(p);
                 // Version 1 was first exported by test build 15. A newer opt-in
                 // missing from that file must start disabled, not block restore.
-                else p.IsRequired = p.Name != "DiscordBackground";
+                else p.IsRequired = p.Name is not (nameof(AppSettings.DiscordBackground) or nameof(AppSettings.ChatGptAlerts));
             }
         }),
         RespectNullableAnnotations = true,

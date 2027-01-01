@@ -53,6 +53,8 @@ public sealed partial class NotchWindow
                     if (!_settings.ClosedNotchMessages) _unread = 0;
                     if (_settings.MutePopOuts || _settings.QuietHours || ((ShowingDiscord || _sideNotice != null) && !_settings.DiscordPreview))
                         DismissNoticePeek();
+                    else if (ShowingChatGpt && !_settings.ChatGptAlerts)
+                        EndPeek(); // Leave any detached Discord notice alone.
                     RenderNotices();
                 }
                 if (!saved) UnsavedExtra(on);
@@ -60,6 +62,8 @@ public sealed partial class NotchWindow
         }
         Row("badge", "Unread badge", "Count new alerts until you open the list.",
             () => _settings.ClosedNotchMessages, v => _settings.ClosedNotchMessages = v);
+        Row("chatgpt", "ChatGPT alerts", "Use desktop notifications to show when ChatGPT is done, asks a question or needs approval. Chat text stays hidden.",
+            () => _settings.ChatGptAlerts, v => _settings.ChatGptAlerts = v);
         Row("discord", "Discord preview", "Show the sender and one line of text on the closed notch for a few seconds. Anyone looking at your screen can read it.",
             () => _settings.DiscordPreview, v => _settings.DiscordPreview = v);
         Row("silent", "Mute all pop-ups", "Keep alerts in the list. This also silences exceptions.",

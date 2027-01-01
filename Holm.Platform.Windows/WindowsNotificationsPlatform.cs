@@ -72,8 +72,19 @@ public sealed class WindowsNotificationsPlatform : INotificationsPlatform
             string? app = null;
             try { app = notification.AppInfo?.DisplayInfo?.DisplayName; }
             catch (Exception ex) when (ex is not OutOfMemoryException) { }
-            return SystemNotification.Create(app, fields[0], string.Join(" ", fields.Skip(1)), notification.CreationTime);
+            var notice = SystemNotification.Create(app, fields[0], string.Join(" ", fields.Skip(1)), notification.CreationTime);
+            if (notice == null) return null;
+            try
+            {
+                if (IsChatGptDesktop(notification.AppInfo?.AppUserModelId))
+                    return notice with { App = notice.App.Length == 0 ? "ChatGPT" : notice.App, FromChatGptDesktop = true };
+            }
+            catch (Exception ex) when (ex is not OutOfMemoryException) { }
+            return notice;
         }
         catch (Exception ex) when (ex is not OutOfMemoryException) { return null; }
     }
+
+    internal static bool IsChatGptDesktop(string? identity) =>
+        string.Equals(identity, "OpenAI.Codex_2p2nqsd0c76g0!App", StringComparison.OrdinalIgnoreCase);
 }

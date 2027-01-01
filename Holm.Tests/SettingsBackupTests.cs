@@ -110,6 +110,18 @@ public sealed class SettingsBackupTests
     }
 
     [Fact]
+    public void ChatGpt_alerts_round_trip_and_are_off_for_pre_2_10_5_profiles()
+    {
+        var saved = SettingsBackup.Export(new AppSettings { Notifications = true, ChatGptAlerts = true }, false);
+        Assert.True(SettingsBackup.Parse(saved).Settings.ChatGptAlerts);
+        var file = JsonNode.Parse(saved)!.AsObject();
+        file["Settings"]!.AsObject().Remove("ChatGptAlerts");
+        var old = SettingsBackup.Parse(JsonSerializer.SerializeToUtf8Bytes(file));
+        Assert.True(old.Settings.Notifications);
+        Assert.False(old.Settings.ChatGptAlerts);
+    }
+
+    [Fact]
     public void A_build_15_backup_leaves_new_discord_access_off()
     {
         var original = new AppSettings { DiscordCallOverlay = true, DiscordProfilePictures = true };

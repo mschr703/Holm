@@ -308,6 +308,7 @@ public sealed partial class NotchWindow : Window
     {
         animate &= _settings.Animations;
         if (ShowingDiscord && (_hovered || _volumePeek || !_settings.DiscordPreview)) EndPeek();
+        if (ShowingChatGpt && (_hovered || _volumePeek || !_settings.ChatGptAlerts || _hiddenForFullscreen || HiddenByChoice)) EndPeek();
         WatchClicksAway();
         if (_settings.NotchOnlyPopups) _mediaKeys?.Refresh();
         var target = _hovered ? NotchState.Expanded
@@ -360,7 +361,9 @@ public sealed partial class NotchWindow : Window
                 break;
             case NotchState.Task: (w, h, r) = (420, 60, 26); break;
             case NotchState.Volume: (w, h, r) = (250, 34, 17); break;
-            case NotchState.Peek: (w, h, r) = ShowingDiscord ? (372, 68, 25) : (320, 38, 19); break;
+            case NotchState.Peek:
+                (w, h, r) = ShowingDiscord ? (372, 68, 25) : ShowingChatGpt ? (268, 60, 24) : (320, 38, 19);
+                break;
             case NotchState.Download: (w, h, r) = (330, 34, 17); break;
             case NotchState.Media:
                 (w, h, r) = (220, 32, 16);

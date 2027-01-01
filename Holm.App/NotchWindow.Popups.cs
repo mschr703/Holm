@@ -21,8 +21,9 @@ public sealed partial class NotchWindow
     // Peek: one line, for a few seconds
     readonly Border _peekView = new();
     readonly Grid _peekLine = new() { Margin = new Thickness(16, 0) };
-    readonly Border _discordGlow = new() { IsVisible = false, IsHitTestVisible = false, ZIndex = 3 };
+    readonly Border _noticeGlow = new() { IsVisible = false, IsHitTestVisible = false, ZIndex = 3 };
     bool ShowingDiscord => _peekView.Child is DiscordNoticeCard;
+    bool ShowingChatGpt => _peekView.Child is ChatGptNoticeCard;
     bool CanPeek => !_hiddenForFullscreen && !HiddenByChoice && _state != NotchState.Expanded;
     readonly TextBlock _peekIcon = new() { FontFamily = IconFont, FontSize = 16, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 10, 0) };
     readonly TextBlock _peekText = new() { FontSize = 13, FontWeight = FontWeight.SemiBold, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis, MaxWidth = 170 };
@@ -84,7 +85,8 @@ public sealed partial class NotchWindow
         // A hidden notch has no pop-outs: one started now would only show up later, over the closing notch.
         if (!CanPeek) return;
 
-        _discordGlow.IsVisible = false;
+        StopTween(_peekView, "statusRing");
+        _noticeGlow.IsVisible = false;
         _peekView.Child = _peekLine;
         _peekIcon.Text = glyph ?? "";
         _peekIcon.Foreground = glyphBrush ?? Look.Ink;
@@ -116,10 +118,11 @@ public sealed partial class NotchWindow
         _peekTimer.Stop();
         _peekActive = _noticePeek = false;
         // Drop the text immediately. A later hover, volume change or shortcut must not reveal it again.
-        if (ShowingDiscord)
+        if (ShowingDiscord || ShowingChatGpt)
         {
+            StopTween(_peekView, "statusRing");
             _peekView.Child = null;
-            _discordGlow.IsVisible = false;
+            _noticeGlow.IsVisible = false;
         }
     }
 

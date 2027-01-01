@@ -155,6 +155,9 @@ public sealed partial class NotchWindow
         SetExtra(Extra.Notifications, true);
         _notificationAccess = NotificationAccess.Allowed;
         await Visit("alerts");
+        Check(!_settings.ChatGptAlerts, "ChatGPT alerts must be opt-in.");
+        Click("chatgpt");
+        Check(_settings.ChatGptAlerts && !_settings.DiscordPreview, "ChatGPT alert switch missed or changed Discord.");
         Click("discord");
         Check(_settings.DiscordPreview, "Discord preview switch missed.");
         Click("badge");
@@ -163,6 +166,9 @@ public sealed partial class NotchWindow
         Click("save-alerts");
         Check(_settings.QuietHours && _settings.MutePopOuts && _settings.ClosedNotchMessages, "Alert switches missed.");
         await HubPicture("alerts");
+        Click("chatgpt");
+        Check(!_settings.ChatGptAlerts && _settings.Notifications && _settings.DiscordPreview,
+            "Disabling ChatGPT alerts disrupted other notifications.");
         Click("discord");
         Check(!_settings.DiscordPreview, "Discord preview stayed enabled.");
         await Visit("ping");

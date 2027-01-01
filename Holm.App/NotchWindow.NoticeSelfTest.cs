@@ -8,6 +8,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.VisualTree;
+using Holm.App.Controls;
 using Holm.Platform;
 using WinNotch;
 
@@ -64,6 +65,68 @@ public sealed partial class NotchWindow
         ApplyState(animate: false);
     }
 
+    void CheckChatGptAlerts(string folder)
+    {
+        if (SelfTestFolder == null || !AppSettings.ReadOnly) throw new InvalidOperationException("Missing isolated profile.");
+        void Check(bool ok, string detail)
+        {
+            if (!ok) throw new InvalidOperationException(detail);
+        }
+        bool animate = _settings.Animations;
+        _settings.Animations = false;
+        SetExtra(Extra.Notifications, true);
+        _notificationAccess = NotificationAccess.Allowed;
+        var chat = new SystemNotification("ChatGPT", "Private title", "ChatGPT finished a turn.", DateTimeOffset.UtcNow)
+            { FromChatGptDesktop = true };
+        AddNotice(chat);
+        Check(_noticePeek && !ShowingChatGpt && _peekText.Text == "ChatGPT", "ChatGPT alerts must start off.");
+        ClearNotices();
+        _settings.ChatGptAlerts = true;
+        AddNotice(chat with { Title = "ChatGPT", Body = "Unrecognised private content" });
+        Check(!ShowingChatGpt && _notices[0].Title == "" && _notices[0].Body == "",
+            "An unknown ChatGPT template exposed a chat or invented a status.");
+        ClearNotices();
+
+        void Card(string body, ChatGptStatus expected, string file)
+        {
+            AddNotice(chat with { Body = body });
+            FreezeForPicture();
+            CheckNotchWidth();
+            var label = ChatGptNoticeCard.Label(expected);
+            Check(ShowingChatGpt && _noticeGlow.IsVisible && _peekTimer.IsEnabled && _state == NotchState.Peek,
+                "Missing ChatGPT card.");
+            Check(_notices[0].Title == label && _notices[0].Body.Length == 0 &&
+                _peekView.GetVisualDescendants().OfType<TextBlock>().Select(t => t.Text).SequenceEqual(["ChatGPT", label]),
+                "The ChatGPT card or list included chat content.");
+            Snapshot(Path.Combine(folder, "chatgpt-" + file + ".png"));
+        }
+        Card(chat.Body, ChatGptStatus.Ready, "ready");
+        Card("Private answer preview", ChatGptStatus.Response, "response");
+        Card("Your assistant has a question", ChatGptStatus.Question, "question");
+        var question = _peekView.Child;
+        AddNotice(chat);
+        Check(_peekView.Child == question && _peekTimer.Interval.TotalSeconds == 7, "A completion hid an input request.");
+        Card("Approval requested", ChatGptStatus.Approval, "approval");
+        _hovered = true;
+        ApplyState(animate: false);
+        _hovered = false;
+        ApplyState(animate: false);
+        Check(!_peekActive && !ShowingChatGpt && !_noticeGlow.IsVisible, "A hover replayed an alert.");
+        _settings.MutePopOuts = true;
+        AddNotice(chat);
+        Check(!_peekActive && _notices[0].Body == "", "Mute exposed an answer.");
+        _settings.MutePopOuts = false;
+        _settings.Animations = true;
+        AddNotice(chat);
+        Check(_tweens.ContainsKey((_peekView, "statusRing")), "No status ring animation.");
+        SetExtra(Extra.Notifications, false);
+        Check(!_peekActive && !_noticeGlow.IsVisible && _notices.Count == 0 &&
+            !_tweens.ContainsKey((_peekView, "statusRing")), "Turning notices off retained a ChatGPT alert.");
+        _settings.ChatGptAlerts = false;
+        _settings.Animations = animate;
+        ApplyState(animate: false);
+    }
+
     void CheckDiscordPreviews(string folder)
     {
         if (SelfTestFolder == null || !AppSettings.ReadOnly) throw new InvalidOperationException("Missing isolated profile.");
@@ -87,7 +150,7 @@ public sealed partial class NotchWindow
         _settings.MutePopOuts = false;
         AddNotice(notice);
         FreezeForPicture();
-        if (!ShowingDiscord || !_discordGlow.IsVisible || _state != NotchState.Peek || !_peekTimer.IsEnabled ||
+        if (!ShowingDiscord || !_noticeGlow.IsVisible || _state != NotchState.Peek || !_peekTimer.IsEnabled ||
             !_peekView.GetVisualDescendants().OfType<TextBlock>().Any(t => t.Text == notice.Body && t.MaxLines == 1))
             throw new InvalidOperationException("Discord content did not reach the closed notch.");
         Snapshot(Path.Combine(folder, "discord.png"));
@@ -100,7 +163,7 @@ public sealed partial class NotchWindow
         Snapshot(Path.Combine(folder, "discord-long.png"));
         SetNotchPosition(position);
         ShowPeek(null, "Test", "", null);
-        if (ShowingDiscord || _discordGlow.IsVisible || _noticePeek || _peekText.Text != "Test")
+        if (ShowingDiscord || _noticeGlow.IsVisible || _noticePeek || _peekText.Text != "Test")
             throw new InvalidOperationException("The next peek retained Discord content.");
         AddNotice(notice with { Body = "" });
         _hovered = true;
@@ -117,7 +180,7 @@ public sealed partial class NotchWindow
         if (_peekActive || ShowingDiscord) throw new InvalidOperationException("Volume feedback replayed a message.");
         AddNotice(notice);
         SetExtra(Extra.Notifications, false);
-        if (_peekActive || ShowingDiscord || _discordGlow.IsVisible || _notices.Count != 0)
+        if (_peekActive || ShowingDiscord || _noticeGlow.IsVisible || _notices.Count != 0)
             throw new InvalidOperationException("Notification content survived opt-out.");
         _settings.DiscordPreview = false;
         _settings.Animations = animate;

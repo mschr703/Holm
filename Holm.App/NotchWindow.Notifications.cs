@@ -148,6 +148,13 @@ public sealed partial class NotchWindow
         if (!_settings.Notifications || _notificationAccess != NotificationAccess.Allowed) return;
         var mode = NotificationRules.Decide(_settings, DateTime.Now, NoticeName(notice), notice.Title);
         if (mode == NotificationMode.Skip) return;
+        bool chat = _settings.ChatGptAlerts && (notice.FromChatGptDesktop || ChatGptNotifications.IsApp(notice.App));
+        var status = chat
+            ? ChatGptNotifications.Classify(notice.App, notice.Title, notice.Body, notice.FromChatGptDesktop)
+            : ChatGptStatus.None;
+        // An unfamiliar template should still keep the conversation private.
+        if (chat)
+            notice = notice with { Title = status == ChatGptStatus.None ? "" : ChatGptNoticeCard.Label(status), Body = "" };
         _notices.Insert(0, notice);
         if (!_noticeDetails && _settings.ClosedNotchMessages) _unread = Math.Min(20, _unread + 1);
         if (_notices.Count > 20) _notices.RemoveAt(20);
@@ -161,14 +168,32 @@ public sealed partial class NotchWindow
             return;
         }
         if (!CanPeek) return;
-        // A separate opt-in is required before a Discord alert may show message content.
-        // All other sources keep their title and body behind a deliberate click.
-        if (discord)
+        if (status != ChatGptStatus.None)
         {
             if (_volumePeek) return;
+            // A simultaneous completion in another chat must not bury an input request.
+            if (_peekView.Child is ChatGptNoticeCard { NeedsInput: true } &&
+                status is ChatGptStatus.Ready or ChatGptStatus.Response) return;
+            var card = new ChatGptNoticeCard(status, notice.App.Equals("Codex", StringComparison.OrdinalIgnoreCase));
+            _peekView.Child = card;
+            _noticeGlow.Background = card.Glow;
+            _noticeGlow.IsVisible = true;
+            StopTween(_peekView, "statusRing");
+            if (_settings.Animations)
+            {
+                card.DrawRing(0);
+                Animate(_peekView, "statusRing", card.DrawRing, 0, 1, 420, 120, QuadOut);
+            }
+            StartPeek(card.NeedsInput ? 7 : 4.5, notification: true);
+        }
+        else if (discord)
+        {
+            // Only Discord's separate opt-in may display message content.
+            if (_volumePeek) return;
+            StopTween(_peekView, "statusRing");
             _peekView.Child = new DiscordNoticeCard(notice);
-            _discordGlow.Background = DiscordNoticeCard.Glow;
-            _discordGlow.IsVisible = true;
+            _noticeGlow.Background = DiscordNoticeCard.Glow;
+            _noticeGlow.IsVisible = true;
             StartPeek(4.5, notification: true);
         }
         else

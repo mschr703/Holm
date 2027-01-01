@@ -161,7 +161,7 @@ public sealed partial class NotchWindow
         // One backdrop for the notch and its concave "shoulders", so the cover colours flow into both.
         (_artFront, _artBack) = (_artLayerA, _artLayerB);
         BuildNotchBackdrop(_backdrop, _sky, _artLayerA, _artLayerB);
-        _backdrop.Children.Add(_discordGlow);
+        _backdrop.Children.Add(_noticeGlow);
         _backdrop.Children.Add(_edge);
         if (_prismRim != null) _backdrop.Children.Add(_prismRim);
 

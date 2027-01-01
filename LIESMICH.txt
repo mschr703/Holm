@@ -84,6 +84,20 @@ Der jeweilige Verlauf in Holm verschwindet beim Ausschalten. Unter
 „Meldungen“ findest du die Anzahl ungelesener Meldungen, Ruhezeit,
 Ausnahmen und ausgeblendete Apps. Das betrifft nur die Ansichten in Holm.
 
+ChatGPT-Meldungen
+
+Aktiviere unter „Extras“ die Benachrichtigungen und unter „Meldungen“ die
+„ChatGPT-Meldungen“. Eine neue Antwort erscheint in Mint, eine Rückfrage
+in Violett und eine Freigabeanfrage in Orange. Erkannte Meldungen zeigen
+auch in der Liste nur den Status. Du kannst direkt in ChatGPT antworten.
+
+Holm verwendet die Desktop-Meldungen von ChatGPT und Codex. Es erkennt
+deutsche und englische Statusmeldungen und unter Windows auch die
+Antwortvorschau der ChatGPT-App. Wenn die App keine Meldung sendet,
+erscheint kein Hinweis. Browsermeldungen werden nicht als ChatGPT erkannt.
+Für diese Funktion brauchst du weder ein weiteres Konto noch einen
+Chatverlauf oder eine Verbindung zur Verbrauchsanzeige.
+
 Eigene Discord-Notch
 
 Klicke mit der rechten Maustaste auf die Notch und wähle „Position“ →

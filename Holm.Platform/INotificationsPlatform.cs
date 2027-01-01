@@ -11,6 +11,9 @@ public enum NotificationAccess { Off, Checking, Allowed, Denied, Unavailable }
 /// <summary>Short, plain text previews. Do not retain actions, images, profile IDs or links to open.</summary>
 public sealed record SystemNotification(string App, string Title, string Body, DateTimeOffset Time)
 {
+    // Keep only the source check. Never forward a platform identifier to the UI.
+    public bool FromChatGptDesktop { get; init; }
+
     public static SystemNotification? Create(string? app, string? title, string? body, DateTimeOffset time)
     {
         static string Short(string? text, int limit) =>

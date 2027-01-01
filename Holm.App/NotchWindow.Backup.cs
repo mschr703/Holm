@@ -146,6 +146,7 @@ public sealed partial class NotchWindow
             if (s.WeatherAutoLocation) yield return L10n.T("Approximate location");
             if (s.Lyrics) yield return L10n.T("Lyrics");
             if (s.Notifications) yield return L10n.T("Notifications");
+            if (s.ChatGptAlerts) yield return L10n.T("ChatGPT alerts");
             if (s.DiscordPreview) yield return L10n.T("Discord preview");
             if (s.ClipboardHistory) yield return L10n.T("Clipboard history");
             if (s.CodexUsage) yield return "Codex";
