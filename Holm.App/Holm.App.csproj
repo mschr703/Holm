@@ -2,7 +2,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
-    <Version>2.10.3</Version>
+    <Version>2.10.4</Version>
     <ReleaseIsland>Skomer</ReleaseIsland>
     <Product>Holm Local</Product>
     <!-- One shared app; only the backend it loads differs. The Windows backend needs the Windows target for

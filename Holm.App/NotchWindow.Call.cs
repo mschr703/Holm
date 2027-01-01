@@ -76,9 +76,11 @@ public sealed partial class NotchWindow
         var (call, side) = Calls.ForNotches(AllSensors, _settings.Calls, DiscordTabEnabled, _settings.DiscordDetached);
         if (side?.Key != _sideCall?.Key || side?.Since != _sideCall?.Since)
         {
-            if (_sideOpen) SetSideOpen(false);
             _sideCall = side;
-            SyncDiscordNotch();
+            // End an expanded call at its current size. Collapsing first would
+            // flash the compact timer and restart polling for the old channel.
+            if (_sideOpen && side != null) SetSideOpen(false);
+            else SyncDiscordNotch(callEnded: side == null);
         }
         bool voice = DiscordTabEnabled && call != null && Calls.IsDiscord(call.Key);
         if (call?.Key != _call?.Key || call?.Since != _call?.Since || voice != _voiceToolBtn.IsVisible)

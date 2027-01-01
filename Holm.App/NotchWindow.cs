@@ -667,10 +667,10 @@ public sealed partial class NotchWindow : Window
         _prismRim?.ApplyOutline(outline, h);
     }
 
-    static StreamGeometry NotchOutline(double w, double h, double r, double e)
+    static StreamGeometry NotchOutline(double w, double h, double r, double e, double left = MaxEar)
     {
         // Backdrop coordinates: the notch itself spans [left, right], the shoulders sit outside it.
-        double left = MaxEar, right = MaxEar + w;
+        double right = left + w;
         var outline = new StreamGeometry();
         using (var c = outline.Open())
         {

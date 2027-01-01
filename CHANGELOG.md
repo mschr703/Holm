@@ -1,5 +1,10 @@
 # Holm Local changes
 
+## [2.10.4](https://github.com/mschr703/Holm/releases/tag/v2.10.4)
+
+- Joining a call opens the detached Discord notch from the edge nearest the main notch. The timer and portraits follow the outline into place. The motion follows the existing animation and bounce settings.
+- Leaving folds the notch away even when the controls were expanded. A quick rejoin reverses the transition. Voice controls and portraits are cleared as soon as the call ends.
+
 ## [2.10.3](https://github.com/mschr703/Holm/releases/tag/v2.10.3)
 
 - On Windows, an optional Discord StreamKit voice widget can update the roster, pictures and speaking rings while Discord is minimized. Authorize StreamKit in Discord first. Server voice channels must be identifiable. The local view remains available without StreamKit.

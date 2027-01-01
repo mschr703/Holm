@@ -102,7 +102,8 @@ public sealed partial class NotchWindow
         ShowPrivacy();
         await Picture("side");
         Check(_state == NotchState.Media && _call == null && _sideCall == discord && !_voiceToolBtn.IsVisible &&
-            !_discordNotch!.Placement.OnLeft && !_voiceOpen && _callTick.IsEnabled, "Discord replaced the player.");
+            !_discordNotch!.Placement.OnLeft && !_voiceOpen && _callTick.IsEnabled,
+            $"Discord replaced the player ({_state}, main={_call != null}, side={_sideCall == discord}, tool={_voiceToolBtn.IsVisible}, left={_discordNotch?.Placement.OnLeft}, voice={_voiceOpen}, clock={_callTick.IsEnabled}).");
         void Compact()
         {
             var menu = new MenuItem();
@@ -258,6 +259,9 @@ public sealed partial class NotchWindow
         SetExtra(Extra.Notifications, false);
         Check(_discordNotch == null && _sideNotice == null && !_sideExpiry.IsEnabled, "Revocation retained message text.");
         _settings.DiscordPreview = false;
+        _settings.DiscordCallOverlay = true;
+        await CheckDiscordMotionAsync(discord);
+        _settings.DiscordCallOverlay = false;
         Toggle();
         _settings.Calls = calls;
         _allSensors = oldSensors;
@@ -267,5 +271,60 @@ public sealed partial class NotchWindow
         SetNotchPosition(position);
         ApplyState(animate: false);
         _settings.Animations = animations;
+    }
+
+    async Task CheckDiscordMotionAsync(SensorUse discord)
+    {
+        static void Check(bool ok, string detail)
+        {
+            if (!ok) throw new InvalidOperationException(detail);
+        }
+        void Call(bool joined)
+        {
+            _allSensors = joined ? [discord] : [];
+            ShowPrivacy();
+            SyncDiscordNotch(); // A second sync must not restart or discard an exit.
+        }
+        bool compact = _settings.DiscordCompactParticipants;
+        _settings.DiscordCompactParticipants = _settings.Animations = true;
+        Call(true);
+        var side = _discordNotch ?? throw new InvalidOperationException("No joining notch.");
+        var key = (side, "presence");
+        Check(side.Shape.Opacity == 0 && _tweens.ContainsKey(key), "The first frame flashed at full size.");
+        _voiceState = new([new("Mina", true, SampleVoicePicture())], null, null);
+        var enter = _tweens[key];
+        SyncDiscordNotch();
+        Check(_tweens[key] == enter && side.Participants.Children.Count == 1, "A portrait replayed the entrance.");
+        enter.Set(1);
+        Call(false);
+        Check(side.Leaving && !side.Shape.IsHitTestVisible && side.Participants.Children.Count == 0 &&
+            _voiceSource == null && _voiceState.People.Count == 0, "A departing call retained a participant or input.");
+        var exit = _tweens[key];
+        exit.Set(0.5);
+        var partial = side.Shape.Clip!.Bounds;
+        Call(true);
+        Check(_discordNotch == side && !side.Leaving && side.Shape.IsHitTestVisible &&
+            side.Shape.Clip!.Bounds == partial && _tweens[key] != exit, "Rejoining jumped or duplicated the notch.");
+        exit.Done!();
+        Check(_discordNotch == side, "The old exit closed a new call.");
+        SetSideOpen(true);
+        var expanded = side.Placement;
+        Call(false);
+        Check(side.Leaving && !_sideOpen && !_voiceOpen && _voiceHost.Child == _voicePage &&
+            side.Placement == expanded, "An expanded call flashed its timer on exit.");
+        Call(true);
+        Check(side.FinishingFold && side.Placement == expanded, "A rejoin abruptly resized the expanded notch.");
+        for (int i = 0; i < 80 && side.Leaving; i++) await Task.Delay(25);
+        Check(_discordNotch == side && !side.Leaving && !side.Expanded, "A rejoin lost the call.");
+        Call(false);
+        for (int i = 0; i < 80 && _discordNotch != null; i++) await Task.Delay(25);
+        Check(_discordNotch == null && !_tweens.ContainsKey(key) && !side.IsVisible, "The exit never finished.");
+
+        Call(true);
+        Call(false);
+        _settings.Animations = false;
+        SyncDiscordNotch();
+        Check(_discordNotch == null, "Switching off animations retained the exit.");
+        _settings.DiscordCompactParticipants = compact;
     }
 }

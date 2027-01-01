@@ -277,7 +277,7 @@ public sealed partial class NotchWindow
     SensorUse? _voiceSource;
     IDiscordCallPlatform? _voicePictures;
     bool CompactVoice => CanShowSide && DiscordTabEnabled && _settings.DiscordCompactParticipants &&
-        _discordNotch != null && !_sideOpen && _sideCall != null && _sideNotice == null;
+        _discordNotch is { FinishingFold: false } && !_sideOpen && _sideCall != null && _sideNotice == null;
 
     void SyncVoiceTab(bool visible)
     {

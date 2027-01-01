@@ -98,7 +98,7 @@ public sealed partial class NotchWindow
         SetSideOpen(false);
     }
 
-    void CloseDiscordNotch()
+    void CloseDiscordNotch(bool animateExit = false)
     {
         _sideExpiry.Stop();
         _sideNotice = null;
@@ -108,20 +108,26 @@ public sealed partial class NotchWindow
             SyncVoiceTab(false);
         }
         if (_discordNotch is not { } window) return;
-        _discordNotch = null;
+        if (!animateExit) _discordNotch = null;
         if (!_voiceOpen) SyncVoiceTab(false);
         window.SetParticipants([]);
         window.ReleasePage();
-        window.Close();
+        if (animateExit) window.Depart();
+        else window.Close();
         ApplyHitRegion();
         if (_opened) WatchClicksAway();
     }
 
-    void SyncDiscordNotch()
+    void SyncDiscordNotch(bool callEnded = false)
     {
         if (!CanShowSide || (_sideCall == null && _sideNotice == null))
         {
-            CloseDiscordNotch();
+            // Only a natural hang-up may keep the empty surface alive briefly.
+            // Fullscreen, opting out and hiding the notch always win.
+            bool animate = CanShowSide && DiscordTabEnabled && _settings.Animations &&
+                _discordNotch is { IsVisible: true };
+            if (animate && _discordNotch is { Leaving: true }) return;
+            CloseDiscordNotch(animateExit: animate && callEnded);
             return;
         }
         if (_sideNotice != null && (!_settings.DiscordPreview || !_settings.Notifications ||
@@ -130,9 +136,12 @@ public sealed partial class NotchWindow
             ClearDiscordSideNotice();
             return;
         }
-        if (_discordNotch == null)
+        // A wide roster or the open controls cannot reverse straight into
+        // a single portrait without the native window jumping in size.
+        if (_sideNotice == null && _settings.Animations && _discordNotch is { FinishingFold: true }) return;
+        if (_discordNotch == null || _discordNotch.Leaving)
         {
-            _discordNotch = new DiscordNotch(this);
+            _discordNotch ??= new DiscordNotch(this);
             if (_sideCall != null)
             {
                 var elapsed = DateTime.UtcNow - _sideCall.Since;
@@ -154,7 +163,7 @@ public sealed partial class NotchWindow
         double dpi = screen.Scaling;
         double centre = Position.X + (Width / 2 + _positionShift.X) * dpi;
         double radius = span * _notchScale.ScaleX * dpi / 2;
-        double scale = (_sideOpen ? ExpandedScale : CollapsedScale) * dpi;
+        double scale = (window.Expanded ? ExpandedScale : CollapsedScale) * dpi;
         int bottom = Position.Y + (int)Math.Ceiling(_island.Height * _notchScale.ScaleY * dpi);
         var target = CompanionPlacement.Fit(bounds.X, Position.Y, bounds.Right, bounds.Bottom,
             (int)Math.Floor(centre - radius), (int)Math.Ceiling(centre + radius), bottom,
@@ -197,10 +206,14 @@ public sealed partial class NotchWindow
         readonly DispatcherTimer _hover = new() { Interval = TimeSpan.FromMilliseconds(140) };
         readonly DispatcherTimer _leave = new() { Interval = TimeSpan.FromMilliseconds(290) };
         readonly ScaleTransform _grow = new();
+        readonly TranslateTransform _rowOffset = new();
         internal CompanionPlacement Placement { get; private set; }
         double _dpi;
         bool _animateNext;
-        bool _below;
+        public bool Leaving { get; private set; }
+        public bool Expanded { get; private set; }
+        double _presence = 1;
+        public bool FinishingFold => Leaving && _presence > 0 && Shape.Width != CompactWidth(0);
 
         static TextBlock Duration() => new()
         {
@@ -241,7 +254,12 @@ public sealed partial class NotchWindow
             Backdrop.Children.Add(_edge);
             if (_prismRim != null) Backdrop.Children.Add(_prismRim);
             _compact.Children.AddRange([CompactBadge, Participants, Overflow, _smallTime]);
-            Closed += (_, _) => SetParticipants([]);
+            _compact.RenderTransform = _rowOffset;
+            Closed += (_, _) =>
+            {
+                _main.StopTween(this, "presence");
+                SetParticipants([]);
+            };
             var header = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto") };
             var identity = new StackPanel
             {
@@ -272,7 +290,7 @@ public sealed partial class NotchWindow
             };
             PointerEntered += (_, _) =>
             {
-                if (SelfTestFolder != null) return;
+                if (SelfTestFolder != null || Leaving) return;
                 _leave.Stop();
                 if (!_main._sideOpen && _main._sideNotice == null) _hover.Start();
             };
@@ -336,9 +354,16 @@ public sealed partial class NotchWindow
             _main._voiceFallback.Height = 90;
         }
 
+        // Reserve the first portrait while Discord loads it to avoid a second jump.
+        double CompactWidth(int count) => 2 * MaxEar + 80 +
+            (_main._settings.DiscordCompactParticipants ? 28 * Math.Max(1, count) : 20);
+
         public void Present(DiscordNoticeCard? notice, bool open)
         {
-            bool changed = !IsVisible || _notice.Child != notice || _openView.IsVisible != open;
+            bool enter = (!IsVisible || Leaving) && notice == null && !open;
+            bool changed = !IsVisible || _notice.Child != notice || Expanded != open;
+            Leaving = false;
+            Shape.IsHitTestVisible = true;
             if (open && _page.Child == null)
             {
                 _main._voiceHost.Child = null;
@@ -351,36 +376,81 @@ public sealed partial class NotchWindow
             _notice.Child = notice;
             _notice.IsVisible = _glow.IsVisible = notice != null;
             _compact.IsVisible = notice == null && !open;
-            _openView.IsVisible = open;
+            _openView.IsVisible = Expanded = open;
             ExpandedBadge.IsVisible = _main._voiceState.People.Count == 0;
             if (_sky.Look != _main._sky.Look) _sky.Look = _main._sky.Look;
-            double compactWidth = 80 + (CompactBadge.IsVisible ? 20 : 28 * Participants.Children.Count) + (Overflow.IsVisible ? 34 : 0);
-            Shape.Width = 2 * MaxEar + (open || notice != null ? 372 : compactWidth);
+            Shape.Width = open || notice != null ? 2 * MaxEar + 372 :
+                CompactWidth(Participants.Children.Count) + (Overflow.IsVisible ? 34 : 0);
             if (open)
             {
                 _openView.Measure(new Size(Shape.Width, double.PositiveInfinity));
                 Shape.Height = Math.Ceiling(_openView.DesiredSize.Height);
             }
             else Shape.Height = notice != null ? 68 : 32;
-            _animateNext |= changed && _main._settings.Animations && SelfTestFolder == null;
+            bool animate = _main._settings.Animations;
+            _animateNext = !enter && animate && SelfTestFolder == null && (changed || _animateNext);
+            if (enter && animate)
+            {
+                // A rejoin replaces the pending close, starting at its current outline.
+                double start = IsVisible ? _presence : 0;
+                _main.Animate(this, "presence", t =>
+                {
+                    SetPresence(start + (1 - start) * Bouncy(t));
+                    _compact.Opacity = CompanionMotion.SmoothStep((t - 0.12) / 0.34);
+                    _rowOffset.Y = -6 * (1 - _compact.Opacity);
+                }, 0, 1, 430 * Spring.ResponseScale, 0, static t => t);
+            }
+            else if (!animate || !_compact.IsVisible)
+            {
+                _main.StopTween(this, "presence");
+                if (_presence != 1) SetPresence(1);
+                _rowOffset.Y = 0;
+                _compact.Opacity = 1;
+            }
+        }
+
+        public void Depart()
+        {
+            // The voice session, controls and portraits have already been released.
+            Leaving = true;
+            Shape.IsHitTestVisible = _compact.IsVisible = _openView.IsVisible = false;
+            _main.Animate(this, "presence", SetPresence, _presence, 0, Expanded ? 260 : 210, 0,
+                CompanionMotion.SmoothStep, () =>
+                {
+                    if (!Leaving || _main._discordNotch != this) return;
+                    if (_main._sideCall == null) _main.CloseDiscordNotch();
+                    else _main.SyncDiscordNotch();
+                });
+        }
+
+        void SetPresence(double progress)
+        {
+            _presence = progress;
+            double radius = Expanded ? 28 : _notice.IsVisible ? 25 : 16;
+            var frame = CompanionMotion.Frame(progress, Shape.Width - 2 * MaxEar, Shape.Height, radius,
+                MaxEar, Placement.OnLeft, Placement.Below);
+            Shape.Opacity = frame.Opacity;
+            Geometry outline = Placement.Below
+                ? new RectangleGeometry(new Rect(frame.Left, 0, frame.Width, frame.Height))
+                    { RadiusX = frame.Radius, RadiusY = frame.Radius }
+                : NotchOutline(frame.Width, frame.Height, frame.Radius, frame.Ear, frame.Left);
+            Shape.Clip = outline;
+            if (_edge.IsVisible) _edge.Data = outline;
+            _prismRim?.ApplyOutline(outline, frame.Height);
+            SetRegion();
         }
 
         public bool Place(CompanionPlacement placement, double dpi)
         {
             if (Placement == placement && dpi == _dpi && !_animateNext && IsVisible) return false;
+            bool redraw = Placement.Below != placement.Below || Placement.OnLeft != placement.OnLeft ||
+                _lastShape != (Shape.Width, Shape.Height);
             Placement = placement;
             _dpi = dpi;
-            double radius = _main._sideOpen ? 28 : _notice.IsVisible ? 25 : 16;
-            if (_below != placement.Below || _lastShape != (Shape.Width, Shape.Height))
+            if (redraw)
             {
-                _below = placement.Below;
                 _lastShape = (Shape.Width, Shape.Height);
-                var rect = new Rect(MaxEar, 0, Shape.Width - 2 * MaxEar, Shape.Height);
-                Geometry outline = _below ? new RectangleGeometry(rect) { RadiusX = radius, RadiusY = radius }
-                    : NotchOutline(rect.Width, rect.Height, radius, MaxEar);
-                Shape.Clip = outline;
-                if (_edge.IsVisible) _edge.Data = outline;
-                _prismRim?.ApplyOutline(outline, Shape.Height);
+                SetPresence(_presence);
             }
             // Let the viewbox drive both axes. Updating Window.Width/Height as well
             // could restore the old compact client size during a native resize.
@@ -413,8 +483,16 @@ public sealed partial class NotchWindow
 
         void SetRegion()
         {
-            if (IsVisible && TryGetPlatformHandle() is { } handle)
-                _main._platform.SetHitRegion(handle.Handle, 0, 0, Placement.Width, Placement.Height);
+            if (!IsVisible || TryGetPlatformHandle() is not { } handle) return;
+            int x = 0, right = Placement.Width, bottom = Placement.Height;
+            if (_presence < 1 && Shape.Clip is { } clip)
+            {
+                var bounds = clip.Bounds;
+                x = (int)Math.Floor(bounds.Left * Placement.Width / Shape.Width);
+                right = (int)Math.Ceiling(bounds.Right * Placement.Width / Shape.Width);
+                bottom = (int)Math.Ceiling(bounds.Bottom * Placement.Height / Shape.Height);
+            }
+            _main._platform.SetHitRegion(handle.Handle, x, 0, right - x, bottom);
         }
     }
 }
