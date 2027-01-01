@@ -142,6 +142,34 @@ Holm lässt nicht verfügbare Schalter grau. Die Namen bleiben nur im
 Arbeitsspeicher, solange eine der beiden Anrufansichten sichtbar ist.
 Beide Funktionen sind anfangs aus.
 
+Discord im Hintergrund unter Windows
+
+Für neue Teilnehmer und Sprechaktivität bei minimiertem Discord kannst du
+das offizielle Voice Widget von Discord StreamKit verwenden. Du brauchst
+dafür die Discord-Desktop-App, einen Sprachkanal auf einem Server und
+die Microsoft Edge WebView2 Runtime. OBS musst du nicht installieren.
+
+1. Öffne „Einstellungen“ → „Privatsphäre“ und aktiviere die
+   „Discord-Anrufanzeige“, „Discord-Profilbilder“ und „Discord im Hintergrund“.
+2. Klicke auf „Einrichten…“ und „StreamKit öffnen“. Wähle auf der
+   Discord-Seite „Install for OBS“ und bestätige den Zugriff in Discord.
+3. Für die dauerhafte kleine Ansicht aktiviere unter „Position“ die
+   „Eigene Discord-Notch“ und „Discord-Teilnehmer kompakt“.
+
+Holm erkennt den verbundenen Sprachkanal über die Windows-Bedienungshilfen.
+Fehlt der Link zum Kanal, wähle in StreamKit das „Voice Widget“ für genau
+deinen aktuellen Kanal. Kopiere dessen Link und drücke bei laufendem Anruf
+auf „Einrichten…“ → „Link einfügen“. Diese Zuordnung gilt bis zum Beenden
+von Holm oder Abschalten der Hintergrundoption.
+
+Solange die Anrufansicht sichtbar ist, übermittelt das Widget die Server-
+und Kanal-ID an Discord und kommuniziert mit der Discord-App auf deinem PC.
+Die Option ist freiwillig. Falls Discord die Verbindung nicht eindeutig
+meldet, das Widget ausfällt oder die Freigabe fehlt, bleibt die lokale
+Ansicht aktiv. Dabei können Bilder oder grüne Ringe fehlen. Zum Widerrufen
+schalte die Option aus und entferne StreamKit unter „Autorisierte Apps“
+in Discord.
+
 Werkzeuge und Desktop
 
 • Unter „Werkzeuge“ schaltest du Farbpipette, Screenshot-Vorschau, lokale

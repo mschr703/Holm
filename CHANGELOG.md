@@ -1,7 +1,9 @@
 # Holm Local changes
 
-## 2.10.3 (test build)
+## [2.10.3](https://github.com/mschr703/Holm/releases/tag/v2.10.3)
 
+- On Windows, an optional Discord StreamKit voice widget can update the roster, pictures and speaking rings while Discord is minimized. Authorize StreamKit in Discord first. Server voice channels must be identifiable. The local view remains available without StreamKit.
+- Preserve existing custom design files during settings import. Changed files get a backup and equivalent designs retain comments and metadata. Older profiles leave the new network option off.
 - Export and restore a single settings file under Backup. It includes the selected design, layout, feature switches and startup preference. Account credentials and local content stay on the device.
 - The Discord call view matches the main notch. The optional compact row keeps up to five participants and a count visible. Profile pictures are a separate option on Windows. The Discord badge disappears when participants are visible and green rings appear only for active speakers.
 - Recognize the current Windows Discord voice channel and German audio switches, including minimized windows that still expose their controls. Failed clicks show a brief hint.
