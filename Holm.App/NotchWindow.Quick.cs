@@ -22,7 +22,7 @@ public sealed partial class NotchWindow
             || uri.Scheme != Uri.UriSchemeHttps || !uri.IsDefaultPort || uri.UserInfo.Length != 0
             || uri.Host is not ("www.google.com" or "duckduckgo.com" or "www.bing.com" or "www.ecosia.org"
                 or "search.brave.com" or "claude.ai" or "gemini.google.com" or "chatgpt.com"
-                or "copilot.microsoft.com" or "github.com" or "docs.pingidentity.com")) return false;
+                or "copilot.microsoft.com" or "github.com" or "docs.pingidentity.com" or "streamkit.discord.com")) return false;
         try
         {
             Process.Start(new ProcessStartInfo(uri.AbsoluteUri) { UseShellExecute = true })?.Dispose();

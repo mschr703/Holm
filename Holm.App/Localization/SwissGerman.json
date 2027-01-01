@@ -1,5 +1,19 @@
 {
   "_notice": "Modified for Holm Local (2026).",
+  "Discord in the background": "Discord im Hintergrund",
+  "Use StreamKit to show new participants and speakers while Discord is minimized. Sends server and channel IDs to Discord.": "Zeigt über StreamKit au bi minimiertem Discord, wer dezuechunnt und redt. Holm schickt defür d’Server- und Kanal-ID a Discord.",
+  "Set up…": "Irichte…",
+  "In StreamKit, choose “Install for OBS” and approve access in Discord. Until then, Holm uses the local call view.": "Wähl i StreamKit «Install for OBS» und erlaub de Zuegriff i Discord. Bis zur Freigab nutzt Holm d’lokali Aaruafazeig.",
+  "Enable the Discord call overlay and background access, then join a server voice channel.": "Schalt «Discord-Anrufanzeige» und «Discord im Hintergrund» ii. Gang denn uf emene Server in en Sprachkanal.",
+  "Holm detects the channel automatically. If that fails, copy the Voice Widget link for this channel and paste it here. The link stays in memory.": "Holm erkennt din Kanal automatisch. Falls das nöd klappt, kopier i StreamKit de Link zum «Voice Widget» für dä Kanal und füeg en da ii. De Link bliibt nur im Arbeitsspeicher.",
+  "Paste link": "Link iifüege",
+  "Open StreamKit": "StreamKit öffne",
+  "Could not open StreamKit. Open this address in your browser.": "StreamKit het sich nöd la öffne. Öffne die Adresse im Browser.",
+  "Holm detected your channel. No link is needed.": "Holm het din Kanal erkannt. Du bruuchsch kei Link.",
+  "Holm could not verify the current call. Join a server voice channel and try again.": "Holm het de Aaruaf nöd chönne bestätige. Gang uf emene Server in en Sprachkanal und probier’s nomal.",
+  "Copy the Voice Widget link for this channel from StreamKit, then try again.": "Kopier i StreamKit de Link zum «Voice Widget» für dä Kanal und probier’s nomal.",
+  "Channel linked for this session. Without Discord approval, the local call view stays active.": "Kanal für die Sitzig verknüpft. Ohni Freigab i Discord bliibt d’lokali Aaruafazeig aktiv.",
+  "Show pictures from Discord’s sidebar or, if enabled, StreamKit. Holm keeps them in memory only.": "Zeigt Bilder us de Discord-Siiteleiste oder us StreamKit, falls aktiviert. Holm bhaltet si nur im Arbeitsspeicher.",
   "Backup": "Sicherig",
   "Transfer your settings in one JSON file.": "All Istellige i einere JSON-Datei übertrage.",
   "Export…": "Exportiere…",
@@ -650,6 +664,5 @@
   "Compact Discord participants": "Discord-Teilnehmer kompakt",
   "Keep participants visible without hovering. Only active speakers get a green ring.": "Zeigt Teilnehmer auch ohne Mauszeiger. Nur wer gerade spricht, bekommt einen grünen Ring.",
   "Discord profile pictures": "Discord-Profilbilder",
-  "Use the visible Discord sidebar to show profile pictures. Kept in memory for this call only.": "Übernimmt Profilbilder aus der sichtbaren Discord-Seitenleiste. Die Bilder bleiben nur für diesen Anruf im Arbeitsspeicher.",
   "Check the control in Discord": "Schalter in Discord prüfen"
 }

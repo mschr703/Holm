@@ -1,5 +1,19 @@
 {
   "_notice": "Modified for Holm Local (2026).",
+  "Discord in the background": "Discord im Hintergrund",
+  "Use StreamKit to show new participants and speakers while Discord is minimized. Sends server and channel IDs to Discord.": "Zeigt über StreamKit auch bei minimiertem Discord, wer beitritt und spricht. Holm sendet dafür Server- und Kanal-ID an Discord.",
+  "Set up…": "Einrichten…",
+  "In StreamKit, choose “Install for OBS” and approve access in Discord. Until then, Holm uses the local call view.": "Wähle in StreamKit „Install for OBS“ und erlaube den Zugriff in Discord. Bis zur Freigabe nutzt Holm die lokale Anrufanzeige.",
+  "Enable the Discord call overlay and background access, then join a server voice channel.": "Aktiviere „Discord-Anrufanzeige“ und „Discord im Hintergrund“. Tritt dann einem Sprachkanal auf einem Server bei.",
+  "Holm detects the channel automatically. If that fails, copy the Voice Widget link for this channel and paste it here. The link stays in memory.": "Holm erkennt deinen Kanal automatisch. Falls das fehlschlägt, kopiere in StreamKit den Link zum „Voice Widget“ für diesen Kanal und füge ihn hier ein. Der Link bleibt nur im Arbeitsspeicher.",
+  "Paste link": "Link einfügen",
+  "Open StreamKit": "StreamKit öffnen",
+  "Could not open StreamKit. Open this address in your browser.": "StreamKit ließ sich nicht öffnen. Öffne diese Adresse im Browser.",
+  "Holm detected your channel. No link is needed.": "Holm hat deinen Kanal erkannt. Du brauchst keinen Link.",
+  "Holm could not verify the current call. Join a server voice channel and try again.": "Holm konnte den aktuellen Anruf nicht bestätigen. Tritt einem Sprachkanal auf einem Server bei und versuche es erneut.",
+  "Copy the Voice Widget link for this channel from StreamKit, then try again.": "Kopiere in StreamKit den Link zum „Voice Widget“ für diesen Kanal und versuche es erneut.",
+  "Channel linked for this session. Without Discord approval, the local call view stays active.": "Kanal für diese Sitzung verknüpft. Ohne Freigabe in Discord bleibt die lokale Anrufanzeige aktiv.",
+  "Show pictures from Discord’s sidebar or, if enabled, StreamKit. Holm keeps them in memory only.": "Zeigt Bilder aus der Discord-Seitenleiste oder aus StreamKit, wenn aktiviert. Holm behält sie nur im Arbeitsspeicher.",
   "Backup": "Sicherung",
   "Transfer your settings in one JSON file.": "Alle Einstellungen in einer JSON-Datei übertragen.",
   "Export…": "Exportieren…",
@@ -654,6 +668,5 @@
   "Compact Discord participants": "Discord-Teilnehmer kompakt",
   "Keep participants visible without hovering. Only active speakers get a green ring.": "Zeigt Teilnehmer auch ohne Mauszeiger. Nur wer gerade spricht, bekommt einen grünen Ring.",
   "Discord profile pictures": "Discord-Profilbilder",
-  "Use the visible Discord sidebar to show profile pictures. Kept in memory for this call only.": "Übernimmt Profilbilder aus der sichtbaren Discord-Seitenleiste. Die Bilder bleiben nur für diesen Anruf im Arbeitsspeicher.",
   "Check the control in Discord": "Schalter in Discord prüfen"
 }

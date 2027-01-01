@@ -5,6 +5,12 @@ https://github.com/simple-icons/simple-icons/blob/bdb4f106a53f2468024038146b41b5
 https://github.com/simple-icons/simple-icons/blob/bdb4f106a53f2468024038146b41b590200caa87/LICENSE.md
 Discord is a trademark of Discord Inc. Holm Local is independent of Discord.
 
+Microsoft Edge WebView2 SDK 1.0.4402.50 (Windows)
+https://www.nuget.org/packages/Microsoft.Web.WebView2/1.0.4402.50
+The Windows archive includes the SDK's LICENSE.txt and NOTICE.txt
+under licenses/microsoft.web.webview2. The optional StreamKit widget
+uses the separately installed Microsoft Edge WebView2 Runtime.
+
 ZXing.Net 0.16.11   https://github.com/micjahn/ZXing.Net
 Michael Jahn and contributors. Apache License 2.0, included in LICENSE.
 Based on ZXing by the ZXing authors (https://github.com/zxing/zxing).

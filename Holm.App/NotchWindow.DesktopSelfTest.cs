@@ -100,6 +100,9 @@ public sealed partial class NotchWindow
             Check(!_settings.DiscordProfilePictures, "Compact mode opted into profile pictures.");
             Flip("Discord profile pictures");
             Check(_settings.DiscordProfilePictures, "Discord profile pictures did not turn on.");
+            Check(!_settings.DiscordBackground, "Local Discord switches enabled StreamKit.");
+            Flip("Discord in the background");
+            Check(_settings.DiscordBackground, "Discord background switch did not turn on.");
             Check(_settings.DiscordCompactParticipants && !_settings.DiscordDetached && _voiceSession == null,
                 "Compact participants must not enable an integration or detach the notch.");
         }
@@ -107,6 +110,22 @@ public sealed partial class NotchWindow
         await HubPicture("privacy");
         if (_discordCall != null)
         {
+            void Press(string caption)
+            {
+                var button = Hub().GetVisualDescendants().OfType<Button>()
+                    .Single(b => b.IsEffectivelyVisible && Equals(b.Content, L10n.T(caption)));
+                button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            }
+            Press("Set up…");
+            Hub().UpdateLayout();
+            Check(Hub().GetVisualDescendants().OfType<Button>().Any(b => Equals(b.Content, L10n.T("Open StreamKit"))) &&
+                !Hub().GetVisualDescendants().OfType<Button>().Any(b => Equals(b.Content, L10n.T("Paste link"))),
+                "Discord setup offered to read the clipboard without an active call.");
+            await HubPicture("discord-setup");
+            Press("Close");
+            Flip("Discord in the background");
+            Check(!_settings.DiscordBackground && _settings.DiscordCallOverlay && _settings.DiscordProfilePictures,
+                "Disabling StreamKit affected local Discord options.");
             Flip("Discord profile pictures");
             Flip("Compact Discord participants");
             Flip("Discord call overlay");

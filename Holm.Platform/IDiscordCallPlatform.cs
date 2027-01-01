@@ -1,4 +1,5 @@
 // Modified for Holm Local by mschr703 (2026).
+using System;
 using System.Collections.Generic;
 using System.Threading;
 
@@ -13,6 +14,17 @@ public sealed record VoiceParticipant(string Name, bool Speaking, string? Avatar
 }
 public enum DiscordControl { Microphone, Audio }
 
+/// <summary>Short-lived identity of the verified connected channel. Never logged or exported.</summary>
+public sealed record DiscordChannel(string Label, string? Key)
+{
+    public override string ToString() => "Discord voice channel";
+}
+
+public interface IDiscordVoiceOverlay : IDisposable
+{
+    void Start(string key);
+}
+
 /// <summary>Null means the control could not be identified. Never infer one state from the other.</summary>
 public sealed record DiscordCallSnapshot(IReadOnlyList<VoiceParticipant> People, bool? Muted, bool? Deafened)
 {
@@ -24,6 +36,9 @@ public interface IDiscordCallPlatform
 {
     /// <summary>Return a reader with an in-memory portrait cache for one visible call.</summary>
     IDiscordCallPlatform WithProfilePictures() => this;
+    DiscordChannel? ReadChannel(string app, CancellationToken token) => null;
+    string? ParseWidget(string? url) => null;
+    IDiscordVoiceOverlay? CreateOverlay(bool pictures, Action<IReadOnlyList<VoiceParticipant>> changed) => null;
     DiscordCallSnapshot Read(string app, CancellationToken token);
     IReadOnlyList<VoiceParticipant> ReadPeople(string app, CancellationToken token) => [];
     bool TryToggle(string app, DiscordControl control, bool expected, CancellationToken token);

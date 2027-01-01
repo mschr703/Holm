@@ -283,10 +283,16 @@ public sealed partial class NotchWindow
     {
         var voice = visible ? (_sideOpen ? _sideCall : _call) : CompactVoice ? _sideCall : null;
         bool pictures = voice != null && _settings.DiscordProfilePictures && SelfTestFolder == null && _discordCall != null;
-        bool sameCall = _voiceSource == voice && pictures == (_voicePictures != null);
+        bool background = voice != null && _settings.DiscordBackground && SelfTestFolder == null && _discordCall != null;
+        bool sameCall = _voiceSource == voice && pictures == (_voicePictures != null) && background == _voiceBackground;
         if (_voiceOpen == visible && sameCall) return;
         var keep = voice != null && sameCall ? _voiceState.People : null;
-        if (!sameCall) _voicePictures = pictures ? _discordCall!.WithProfilePictures() : null;
+        if (!sameCall)
+        {
+            StopVoiceWidget();
+            _voiceBackground = background;
+            _voicePictures = pictures ? _discordCall!.WithProfilePictures() : null;
+        }
         _voiceOpen = visible;
         _voiceSource = voice;
         _voiceSession?.Cancel();
@@ -361,6 +367,8 @@ public sealed partial class NotchWindow
                 }
                 DiscordCallSnapshot view;
                 bool compact = !_voiceOpen;
+                bool background = _voiceBackground;
+                DiscordChannel? channel = null;
                 using (var timeout = CancellationTokenSource.CreateLinkedTokenSource(token))
                 {
                     timeout.CancelAfter(TimeSpan.FromSeconds(2));
@@ -370,14 +378,27 @@ public sealed partial class NotchWindow
                     var readToken = read.Token;
                     try
                     {
-                        view = await Task.Run(() => compact
-                            ? new DiscordCallSnapshot(platform.ReadPeople(app, readToken), null, null)
-                            : platform.Read(app, readToken), readToken).WaitAsync(timeout.Token);
+                        var result = await Task.Run(() =>
+                        {
+                            var local = compact
+                                ? new DiscordCallSnapshot(platform.ReadPeople(app, readToken), null, null)
+                                : platform.Read(app, readToken);
+                            var connection = background && !readToken.IsCancellationRequested
+                                ? platform.ReadChannel(app, readToken) : null;
+                            return (local, connection);
+                        }, readToken).WaitAsync(timeout.Token);
+                        (view, channel) = result;
                     }
                     catch (Exception ex) when (ex is not OutOfMemoryException) { view = DiscordCallSnapshot.Empty; }
                     finally { if (_voiceRead == read) _voiceRead = null; }
                 }
                 token.ThrowIfCancellationRequested();
+                if (_voiceAction != null) continue;
+                if (background)
+                {
+                    FollowVoiceWidget(channel, view.People);
+                    if (_widgetPeople.Count > 0) view = view with { People = _widgetPeople };
+                }
                 if (compact)
                 {
                     if (!_voiceState.People.SequenceEqual(view.People))
@@ -388,7 +409,6 @@ public sealed partial class NotchWindow
                     await Task.Delay(view.People.Count == 0 ? 2400 : 850, token);
                     continue;
                 }
-                if (_voiceAction != null) continue; // Ignore the interrupted snapshot and handle the click first.
                 bool resize = view.People.Count != _voiceState.People.Count;
                 if (action != null || view.Muted != _voiceState.Muted || view.Deafened != _voiceState.Deafened ||
                     !_voiceState.People.SequenceEqual(view.People))

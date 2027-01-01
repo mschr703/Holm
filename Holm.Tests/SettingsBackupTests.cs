@@ -80,10 +80,46 @@ public sealed class SettingsBackupTests
         Assert.False(backup.Restore(target, () => false, dest.Path));
         Assert.Equal("festive", target.Design);
         Assert.Equal(old, File.ReadAllText(path));
+        Assert.Empty(Directory.GetFiles(dest.Path, "*.bak"));
         Assert.True(backup.Restore(target, () => true, dest.Path));
         Assert.Equal(current.Design, target.Design);
         Assert.Equal(current.AccentColor, target.AccentColor);
         Assert.Equal(bytes, SettingsBackup.Export(target, false, dest.Path));
+        Assert.Equal(old, File.ReadAllText(Assert.Single(Directory.GetFiles(dest.Path, "*.bak"))));
+        Assert.True(backup.Restore(target, () => true, dest.Path));
+        Assert.Single(Directory.GetFiles(dest.Path, "*.bak"));
+    }
+
+    [Theory]
+    [InlineData("custom-lake.json")]
+    [InlineData("my-own-filename.json")]
+    public void Reusing_an_equivalent_design_preserves_the_original_file_and_metadata(string filename)
+    {
+        using var temp = new TempFolder();
+        const string theme = """
+            { /* local notes */ "name":"Lake", "accent":"#99A", "other":"keep this" }
+            """;
+        string path = temp.File(filename, Encoding.UTF8.GetBytes(theme));
+        var source = new AppSettings { Design = "custom-lake" };
+        var backup = SettingsBackup.Parse(SettingsBackup.Export(source, false, temp.Path));
+        var target = new AppSettings();
+        Assert.True(backup.Restore(target, () => true, temp.Path));
+        Assert.Equal(source.Design, target.Design);
+        Assert.Equal(path, Assert.Single(Directory.GetFiles(temp.Path)));
+        Assert.Equal(theme, File.ReadAllText(path));
+    }
+
+    [Fact]
+    public void A_build_15_backup_leaves_new_discord_access_off()
+    {
+        var original = new AppSettings { DiscordCallOverlay = true, DiscordProfilePictures = true };
+        var file = JsonNode.Parse(SettingsBackup.Export(original, false))!.AsObject();
+        file["Settings"]!.AsObject().Remove("DiscordBackground");
+        var backup = SettingsBackup.Parse(JsonSerializer.SerializeToUtf8Bytes(file));
+        Assert.True(backup.Settings.DiscordCallOverlay);
+        Assert.True(backup.Settings.DiscordProfilePictures);
+        var restored = JsonSerializer.SerializeToNode(backup.Settings)!;
+        Assert.False(restored["DiscordBackground"]?.GetValue<bool>() ?? false);
     }
 
     [Fact]

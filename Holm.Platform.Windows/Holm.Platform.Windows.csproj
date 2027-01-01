@@ -13,6 +13,13 @@
   <ItemGroup>
     <!-- Power source changes, without a window of our own to receive them. -->
     <PackageReference Include="Microsoft.Win32.SystemEvents" Version="10.0.0" />
+    <!-- Only the windowless widget host is needed. Avoid the SDK's WPF and WinForms references. -->
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4402.50" GeneratePathProperty="true"
+                      ExcludeAssets="build;buildTransitive" />
+    <Reference Include="Microsoft.Web.WebView2.Core">
+      <HintPath>$(PkgMicrosoft_Web_WebView2)\lib_manual\netcoreapp3.0\Microsoft.Web.WebView2.Core.dll</HintPath>
+      <Private>true</Private>
+    </Reference>
   </ItemGroup>
 
   <ItemGroup>

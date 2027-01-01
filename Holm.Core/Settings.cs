@@ -127,6 +127,8 @@ internal sealed class AppSettings
     public bool DiscordCompactParticipants { get; set; }
     /// <summary>Read the current voice channel's visible avatars locally on Windows.</summary>
     public bool DiscordProfilePictures { get; set; }
+    /// <summary>Allow Discord's StreamKit voice widget for the current channel.</summary>
+    public bool DiscordBackground { get; set; }
     public bool AiLauncher { get; set; }
     public bool NetworkTools { get; set; }
     public bool PingAuthenticator { get; set; }

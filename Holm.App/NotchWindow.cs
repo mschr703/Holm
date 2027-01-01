@@ -230,6 +230,7 @@ public sealed partial class NotchWindow : Window
         _callTick.Stop();
         SyncVoiceTab(false);
         CloseDiscordNotch();
+        StopVoiceWidget();
         _outageGrace.Stop();
         _vpnSettle.Stop();
         if (_vpnWatching) System.Net.NetworkInformation.NetworkChange.NetworkAddressChanged -= OnAddressChanged;

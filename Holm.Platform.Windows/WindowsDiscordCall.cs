@@ -64,6 +64,19 @@ internal sealed class WindowsDiscordCall : IDiscordCallPlatform
     WindowsDiscordCall(SemaphoreSlim access) => (_access, _portraits) = (access, new DiscordPortraits());
     public IDiscordCallPlatform WithProfilePictures() => new WindowsDiscordCall(_access);
 
+    public DiscordChannel? ReadChannel(string app, CancellationToken token) =>
+        WithWindow<DiscordChannel?>(app, token, null, (ui, root, _) =>
+        {
+            string? label = null;
+            string? key = DiscordVoiceChannel.Active(ui, root, UserStrip(ui, root), token,
+                anchor => { label = anchor; return null; });
+            return token.IsCancellationRequested || label == null ? null : new DiscordChannel(label, key);
+        });
+
+    public string? ParseWidget(string? url) => DiscordStreamKit.WidgetKey(url);
+    public IDiscordVoiceOverlay CreateOverlay(bool pictures, Action<IReadOnlyList<VoiceParticipant>> changed) =>
+        new DiscordStreamKit(pictures, changed);
+
     public DiscordCallSnapshot Read(string app, CancellationToken token) =>
         WithWindow(app, token, DiscordCallSnapshot.Empty, (ui, root, window) => ReadPanel(ui, root, token, _portraits, window));
 
