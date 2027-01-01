@@ -13,9 +13,10 @@ public sealed record DiscordCallSnapshot(IReadOnlyList<VoiceParticipant> People,
     public static DiscordCallSnapshot Empty { get; } = new([], null, null);
 }
 
-/// <summary>Only used on demand in an open, opted-in call panel. All names are transient.</summary>
+/// <summary>Used only for a visible, opted-in call view. All names are transient.</summary>
 public interface IDiscordCallPlatform
 {
     DiscordCallSnapshot Read(string app, CancellationToken token);
+    IReadOnlyList<VoiceParticipant> ReadPeople(string app, CancellationToken token) => [];
     bool TryToggle(string app, DiscordControl control, bool expected, CancellationToken token);
 }

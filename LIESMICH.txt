@@ -82,6 +82,12 @@ Fahre mit der Maus über die Anrufdauer, um die Anrufansicht zu öffnen.
 Die zweite Notch folgt der Hauptnotch und wechselt am rechten Rand nach
 links. Ohne Anruf oder Vorschau verschwindet sie.
 
+Mit der „Discord-Anrufanzeige“ kannst du unter „Position“ zusätzlich
+„Discord-Teilnehmer kompakt“ einschalten. Holm zeigt dann auch ohne
+Mauszeiger bis zu fünf Initialen und die Zahl der weiteren Teilnehmer.
+Der dünne grüne Rand wird heller und breiter, wenn Discord meldet, dass
+jemand spricht. Beim Darüberfahren siehst du die Namen und Schalter.
+
 Discord-Vorschau
 
 Schalte unter „Extras“ die Benachrichtigungen ein. Aktiviere dann bei
@@ -107,10 +113,12 @@ Ein grüner Ring markiert, wer gerade spricht, sofern Discord das meldet.
 „Stumm“ schaltet dein Mikrofon in Discord aus. „Ton aus“ schaltet in
 Discord Ton und Mikrofon aus. „Ton an“ hebt das wieder auf.
 
-Lass die Anrufansicht in Discord sichtbar. Je nach Version und Sprache
-können Namen, Sprecherstatus oder Schalter fehlen. Dann zeigt Holm die
-Dauer und lässt nicht verfügbare Schalter grau. Beim Schließen des Tabs
-verwirft Holm die angezeigten Namen. Die Funktion ist anfangs aus.
+Falls nur die Dauer erscheint, öffne in Discord den laufenden Sprachkanal
+und lass die Teilnehmerliste sichtbar. Danach kannst du Discord oft wieder
+minimieren. Je nach Version, Sprache und Ansicht können Daten fehlen.
+Holm lässt nicht verfügbare Schalter grau. Die Namen bleiben nur im
+Arbeitsspeicher, solange eine der beiden Anrufansichten sichtbar ist.
+Beide Funktionen sind anfangs aus.
 
 Werkzeuge und Desktop
 

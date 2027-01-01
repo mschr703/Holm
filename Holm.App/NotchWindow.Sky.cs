@@ -16,17 +16,12 @@ namespace Holm.App;
 /// </summary>
 public sealed partial class NotchWindow
 {
-    readonly SkyLayer _sky = new() { Opacity = 0, IsHitTestVisible = false, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Top };
+    readonly SkyLayer _sky = CreateSkyLayer();
+    static SkyLayer CreateSkyLayer() => new() { Opacity = 0, IsHitTestVisible = false, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Top };
     // The instrument look has no greeting.
     readonly TextBlock _greeting = new() { IsVisible = false, FontSize = 12, FontWeight = FontWeight.SemiBold, Margin = new Thickness(1, -2, 0, 0), TextTrimming = TextTrimming.CharacterEllipsis, Foreground = Dim };
     SkyLook? _skyShown;
     bool _skyOn;
-
-    void BuildSky(StackPanel clockStack)
-    {
-        _backdrop.Children.Insert(1, _sky); // over the black, under the cover's colours
-        clockStack.Children.Insert(0, _greeting);
-    }
 
     /// <summary>Shows the sky while the open notch is on home without music, and takes it away otherwise.</summary>
     void ShowSky(NotchState target)

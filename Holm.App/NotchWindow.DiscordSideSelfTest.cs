@@ -1,6 +1,7 @@
 // Modified for Holm Local by mschr703 (2027).
 using System;
 using System.IO;
+using System.Linq;
 using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls;
@@ -34,6 +35,19 @@ public sealed partial class NotchWindow
             var side = _discordNotch ?? throw new InvalidOperationException("No second notch.");
             await Task.Delay(130);
             FreezeForPicture();
+            side.UpdateLayout();
+            // The first participant row creates a ScrollViewer template. Its final
+            // height can reach the native window on the following layout pass.
+            for (int frame = 0; frame < 24; frame++)
+            {
+                var previous = side.Placement;
+                await Task.Delay(25);
+                side.UpdateLayout();
+                if (previous == side.Placement &&
+                    Math.Abs(side.ClientSize.Width * side.RenderScaling - previous.Width) <= 2 &&
+                    side.ClientSize.Height * side.RenderScaling >= previous.Height - 2 &&
+                    Math.Abs(side.Position.X - previous.Left) <= 2 && Math.Abs(side.Position.Y - previous.Top) <= 2) break;
+            }
             side.SetDuration("12:48");
             side.UpdateLayout();
             CheckNotchWidth();
@@ -42,6 +56,8 @@ public sealed partial class NotchWindow
             int x = side.Position.X, y = side.Position.Y;
             Check(side.IsVisible && !side.ShowActivated && !side.ShowInTaskbar && _voiceSession == null,
                 "The second notch took focus or started a live session.");
+            Check(ReferenceEquals(side.Backdrop.Background, _backdrop.Background) && side.Backdrop.IsVisible,
+                "The second notch lost the main theme.");
             Check(Math.Abs(p.Left - x) <= 2 && Math.Abs(p.Top - y) <= 2 &&
                 x >= bounds.X - 1 && x + p.Width <= bounds.Right + 1 &&
                 y >= bounds.Y - 1 && y + p.Height <= bounds.Bottom + 1, "Second notch left the monitor.");
@@ -51,7 +67,8 @@ public sealed partial class NotchWindow
                 x >= Position.X + b.X * RenderScaling - 1 || y >= Position.Y + b.Y * RenderScaling - 1,
                 "The two notches overlapped.");
             Check(Math.Abs(side.ClientSize.Width * side.RenderScaling - p.Width) <= 2 &&
-                side.ClientSize.Height * side.RenderScaling >= p.Height - 2, "Second window clipped its content.");
+                side.ClientSize.Height * side.RenderScaling >= p.Height - 2,
+                $"Second window clipped {name}: {side.ClientSize} at {side.RenderScaling}, bounds {side.Bounds} requested {side.Width}x{side.Height}, wanted {p}.");
             if (_sideOpen)
                 foreach (var button in new[] { _voiceMic, _voiceAudio })
                 {
@@ -85,10 +102,75 @@ public sealed partial class NotchWindow
         await Picture("side");
         Check(_state == NotchState.Media && _call == null && _sideCall == discord && !_voiceToolBtn.IsVisible &&
             !_discordNotch!.Placement.OnLeft && !_voiceOpen && _callTick.IsEnabled, "Discord replaced the player.");
+        void Compact()
+        {
+            var menu = new MenuItem();
+            FillPositionMenu(menu);
+            var option = (MenuItem)menu.Items[6]!;
+            Check(option.IsEnabled && option.IsChecked == _settings.DiscordCompactParticipants, "Stale compact menu.");
+            option.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+        }
+        void Roster(params VoiceParticipant[] participants)
+        {
+            Check(CompactVoice && _voiceSource == discord && !_voiceOpen && _voiceSession == null,
+                "The compact view started controls or lacked consent.");
+            _voiceState = new(participants, null, null);
+            SyncDiscordNotch();
+        }
+        var small = _discordNotch!;
+        Check(_voiceSource == null && !CompactVoice, "The timer alone started a participant session.");
+        Compact();
+        Roster(new VoiceParticipant("Mina", false));
+        await Picture("side-solo");
+        Check(small.Participants.Children.Count == 1 && small.Shape.Height == 32 &&
+            !small.Overflow.IsVisible && _voicePeople.Children.Count == 0, "Solo compact view missing.");
+        SetSideOpen(true);
+        foreach (var (suffix, muted, deaf) in new[] { ("", false, false), ("-muted", true, false), ("-deafened", true, true) })
+        {
+            RenderVoice(new([new("Mina", false)], muted, deaf));
+            await Picture("side-solo-open" + suffix);
+        }
+        SetSideOpen(false);
+        Roster(new("Mina", false), new("Jona", true), new("Leo", false), new("Sam", false));
+        await Picture("side-people");
+        Check(small.Participants.Children.Count == 4 && small.Participants.Children[1].Tag is VoiceParticipant { Speaking: true } &&
+            !_voiceMic.IsEnabled && !_voiceAudio.IsEnabled, "Missing speaker or active controls in the compact row.");
+        Roster(new("Mina", false), new("Jona", false), new("Leo", false), new("Sam", true));
+        await Picture("side-people-other");
+        Roster(new("Mina", false), new("Jona", false), new("Leo", false), new("Sam", false),
+            new("Jay", false), new("Lina", false), new("Toni", true));
+        await Picture("side-overflow");
+        Check(small.Participants.Children.Count == 5 && small.Overflow.IsVisible && small.Overflow.Text == "+2" &&
+            small.Participants.Children[4].Tag is VoiceParticipant { Speaking: true }, "Overflow hid the speaker.");
+        SetSideOpen(true);
+        Check(_voiceOpen && _voicePeople.Children.Count == 7 && !small.Participants.IsVisible, "Hover lost the roster.");
+        SetSideOpen(false);
+        Check(CompactVoice && _voicePeople.Children.Count == 0 && small.Participants.Children.Count == 5,
+            "The compact row did not return after hover.");
+        _hiddenForFullscreen = true;
+        ApplyState(animate: false);
+        Check(_voiceSource == null && _voiceState.People.Count == 0 && small.Participants.Children.Count == 0,
+            "Fullscreen retained the compact roster.");
+        _hiddenForFullscreen = false;
+        ApplyState(animate: false);
+        Roster(new VoiceParticipant("Mina", true));
+        Compact();
+        Check(_voiceSource == null && _voiceState.People.Count == 0 && !_discordNotch!.Participants.IsVisible,
+            "Opting out retained the compact roster.");
         SetSideOpen(true);
         await Picture("side-fallback");
         Check(!_voiceMic.IsEnabled && !_voiceAudio.IsEnabled && _voiceHost.Child == null &&
-            !_voiceWash.IsVisible && _voiceOpen, "Unavailable voice controls or duplicate background.");
+            !_voiceHost.IsVisible && _voiceOpen, "Unavailable voice controls or duplicate host.");
+        // Simulate a single frame of an album change, without loading a real cover.
+        var oldBrush = _artFront.Background;
+        double oldOpacity = _artFront.Opacity;
+        _artFront.Background = Look.Ink;
+        _artFront.Opacity = 0.42;
+        Check(_discordNotch!.Backdrop.Children.OfType<Border>().Any(layer =>
+            ReferenceEquals(layer.Background, _artFront.Background) && layer.Opacity == _artFront.Opacity),
+            "The detached background did not follow the cover fade.");
+        _artFront.Opacity = oldOpacity;
+        _artFront.Background = oldBrush;
         VoiceParticipant[] people = [new("Mina", false), new("Jona", true), new("Leo", false), new("Sam", false)];
         foreach (bool other in new[] { false, true })
         {
@@ -117,7 +199,7 @@ public sealed partial class NotchWindow
         SetNotchPosition(1);
         await Picture("side-right");
         Check(_discordNotch!.Placement.OnLeft && _voiceOpen, "The side notch did not switch sides.");
-        SetSideOpen(false);
+        await CheckVoiceActionsAsync();
         Check(!_voiceOpen && _voicePeople.Children.Count == 0 && _voiceHost.Child == _voicePage, "Stale call content.");
         SetNotchPosition(0);
         AddNotice(alert);
@@ -143,7 +225,7 @@ public sealed partial class NotchWindow
         Toggle();
         Check(_call == discord && _discordNotch == null && _voiceToolBtn.IsVisible && !_peekActive, "Reattaching lost the call.");
         SetExpanded(true);
-        Check(_voiceOpen && _voiceHost.Child == _voicePage && _voiceWash.IsVisible, "Inline tab did not recover.");
+        Check(_voiceOpen && _voiceHost.Child == _voicePage && _voiceHost.IsVisible, "Inline tab did not recover.");
         Toggle();
         Check(_sideCall == discord && _call == zoom && !_voiceOpen && !_voiceToolBtn.IsVisible, "Inline tab stayed open.");
         SetExpanded(false);

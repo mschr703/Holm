@@ -123,6 +123,8 @@ internal sealed class AppSettings
     public bool DiscordCallOverlay { get; set; }
     /// <summary>Show enabled Discord activities alongside the main notch. No additional permissions.</summary>
     public bool DiscordDetached { get; set; }
+    /// <summary>Keep reading the active call's roster while the separate notch is compact.</summary>
+    public bool DiscordCompactParticipants { get; set; }
     public bool AiLauncher { get; set; }
     public bool NetworkTools { get; set; }
     public bool PingAuthenticator { get; set; }

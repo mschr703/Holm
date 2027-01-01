@@ -32,9 +32,11 @@ public sealed class DiscordCallTests
         Assert.False(new AppSettings().DiscordDetached);
         var previous = JsonSerializer.Deserialize<AppSettings>("{\"DiscordCallOverlay\":true}")!;
         Assert.False(previous.DiscordDetached);
-        var settings = new AppSettings { DiscordDetached = true };
+        Assert.False(previous.DiscordCompactParticipants);
+        var settings = new AppSettings { DiscordDetached = true, DiscordCompactParticipants = true };
         var restored = JsonSerializer.Deserialize<AppSettings>(JsonSerializer.Serialize(settings))!;
         Assert.True(restored.DiscordDetached);
+        Assert.True(restored.DiscordCompactParticipants);
         Assert.False(restored.DiscordCallOverlay);
         Assert.False(restored.DiscordPreview);
         Assert.False(restored.Notifications);
@@ -90,6 +92,27 @@ public sealed class DiscordCallTests
 
 #if HOLM_WINDOWS_TESTS
     [Theory]
+    [InlineData("Spiele / Freunde", "Spiele (Sprachkanal), Anrufdauer: 5 Minuten", true)]
+    [InlineData("Room / Studio", "Room (Voice Channel)", true)]
+    [InlineData("Room North / Studio", "Room (Voice Channel)", false)]
+    [InlineData("Room / Studio", "Room (Voice Channel) 2", false)]
+    [InlineData("Raum / Studio", "Raum (Textkanal)", false)]
+    [InlineData("🎙 Büro / Team", "🎙 Büro (Sprachkanal), verbunden", true)]
+    [InlineData(null, "Room (Voice Channel)", false)]
+    [InlineData("Room / Team", null, false)]
+    public void Match_only_the_connected_voice_channel(string? panel, string? heading, bool expected) =>
+        Assert.Equal(expected, WindowsDiscordCall.MatchesChannel(panel, heading));
+
+    [Theory]
+    [InlineData("voiceUser_abc clickable_abc", true)]
+    [InlineData("quiet_abc voiceUser__def", true)]
+    [InlineData("notvoiceUser_abc", false)]
+    [InlineData("voiceUserName_abc", false)]
+    [InlineData(null, false)]
+    public void Module_names_match_whole_tokens_without_depending_on_build_suffixes(string? classes, bool expected) =>
+        Assert.Equal(expected, WindowsDiscordCall.HasModule(classes, "voiceUser"));
+
+    [Theory]
     [InlineData("Sam", null, "Sam", false)]
     [InlineData("Kim, speaking", null, "Kim", true)]
     [InlineData("Kaya spricht", "", "Kaya", true)]
@@ -113,6 +136,10 @@ public sealed class DiscordCallTests
     [InlineData("Stummschalten", DiscordControl.Microphone, 1, true)]
     [InlineData("Deafen", DiscordControl.Audio, 0, false)]
     [InlineData("Taubheit aufheben", DiscordControl.Audio, null, true)]
+    [InlineData("Ein- und Ausgabe deaktivieren", DiscordControl.Audio, 0, false)]
+    [InlineData("Ein- und Ausgabe deaktivieren", DiscordControl.Audio, 1, true)]
+    [InlineData("Ein- und Ausgabe aktivieren", DiscordControl.Audio, null, true)]
+    [InlineData("Ein- und Ausgabe aktivieren", DiscordControl.Microphone, 0, null)]
     [InlineData("Mute", DiscordControl.Microphone, 2, null)]
     [InlineData("Mute", DiscordControl.Audio, null, null)]
     [InlineData("Mute member", DiscordControl.Microphone, null, null)]
@@ -127,6 +154,7 @@ public sealed class DiscordCallTests
         var cancelled = new CancellationToken(canceled: true);
         var platform = new WindowsDiscordCall();
         Assert.Same(DiscordCallSnapshot.Empty, platform.Read("Discord", cancelled));
+        Assert.Empty(platform.ReadPeople("Discord", cancelled));
         Assert.False(platform.TryToggle("Discord", DiscordControl.Audio, false, cancelled));
         Assert.False(platform.TryToggle("not-discord", DiscordControl.Microphone, false, CancellationToken.None));
     }

@@ -1,5 +1,7 @@
 // Modified for Holm Local by mschr703 (2027).
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
@@ -107,6 +109,8 @@ public sealed partial class NotchWindow
         }
         if (_discordNotch is not { } window) return;
         _discordNotch = null;
+        if (!_voiceOpen) SyncVoiceTab(false);
+        window.SetParticipants([]);
         window.ReleasePage();
         window.Close();
         ApplyHitRegion();
@@ -135,6 +139,8 @@ public sealed partial class NotchWindow
                 _discordNotch.SetDuration(FormatTime(elapsed < TimeSpan.Zero ? TimeSpan.Zero : elapsed));
             }
         }
+        if (!_voiceOpen) SyncVoiceTab(false);
+        _discordNotch.SetParticipants(CompactVoice ? _voiceState.People : []);
         _discordNotch.Present(_sideNotice, _sideOpen);
         PositionDiscordNotch(_backdrop.Width);
     }
@@ -162,8 +168,11 @@ public sealed partial class NotchWindow
     {
         readonly NotchWindow _main;
         readonly Viewbox _box = new() { Stretch = Stretch.Fill, VerticalAlignment = VerticalAlignment.Top };
-        internal readonly Panel Shape = new() { Background = Look.NotchFill() };
-        readonly Border _wash = new() { IsHitTestVisible = false };
+        internal readonly Panel Shape = new() { Background = Brushes.Transparent };
+        internal readonly Panel Backdrop = new() { IsHitTestVisible = false };
+        readonly SkyLayer _sky = CreateSkyLayer();
+        readonly Avalonia.Controls.Shapes.Path _edge = NotchEdge();
+        readonly PrismGlass? _prismRim = Look.Prism ? new() { IsHitTestVisible = false } : null;
         readonly Border _glow = new() { Background = DiscordNoticeCard.Glow, IsHitTestVisible = false };
         readonly Border _notice = new() { Margin = new Thickness(MaxEar, 0) };
         readonly Border _page = new();
@@ -174,6 +183,16 @@ public sealed partial class NotchWindow
             HorizontalAlignment = HorizontalAlignment.Center,
         };
         readonly TextBlock _smallTime = Duration(), _largeTime = Duration();
+        readonly Border _compactDot = Dot();
+        internal readonly StackPanel Participants = new()
+        {
+            Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center, IsVisible = false,
+        };
+        internal readonly TextBlock Overflow = new()
+        {
+            FontSize = 11, FontWeight = FontWeight.SemiBold, Foreground = Look.InkA(0xCD),
+            VerticalAlignment = VerticalAlignment.Center, IsVisible = false,
+        };
         readonly DispatcherTimer _hover = new() { Interval = TimeSpan.FromMilliseconds(140) };
         readonly DispatcherTimer _leave = new() { Interval = TimeSpan.FromMilliseconds(290) };
         readonly ScaleTransform _grow = new();
@@ -194,11 +213,24 @@ public sealed partial class NotchWindow
             Background = SensorInk(0xFF53EDAA, 0xFF027852), VerticalAlignment = VerticalAlignment.Center,
         };
 
+        // Share the existing blurred cover, shade and crossfade. No second decoder or animation clock.
+        static Border MirrorArt(Border source)
+        {
+            var shade = new Border { Background = Brushes.Black };
+            shade[!OpacityProperty] = ((Border)source.Child!)[!OpacityProperty];
+            var layer = new Border { IsHitTestVisible = false, Child = shade };
+            layer[!Border.BackgroundProperty] = source[!Border.BackgroundProperty];
+            layer[!OpacityProperty] = source[!OpacityProperty];
+            layer[!ZIndexProperty] = source[!ZIndexProperty];
+            return layer;
+        }
+
         public DiscordNotch(NotchWindow main)
         {
             _main = main;
             Title = "Holm Local · Discord";
             CanResize = ShowInTaskbar = ShowActivated = Focusable = false;
+            SizeToContent = SizeToContent.WidthAndHeight;
             Topmost = true;
             WindowDecorations = WindowDecorations.None;
             WindowStartupLocation = WindowStartupLocation.Manual;
@@ -209,10 +241,12 @@ public sealed partial class NotchWindow
             FontFamily = Look.Font;
             Fonts.ApplyRendering(this);
 
-            PaintVoiceWash(_wash);
-            _compact.Children.Add(DiscordNoticeCard.Badge(20));
-            _compact.Children.Add(Dot());
-            _compact.Children.Add(_smallTime);
+            _sky[!OpacityProperty] = main._sky[!OpacityProperty];
+            main.BuildNotchBackdrop(Backdrop, _sky, MirrorArt(main._artLayerA), MirrorArt(main._artLayerB));
+            Backdrop.Children.Add(_edge);
+            if (_prismRim != null) Backdrop.Children.Add(_prismRim);
+            _compact.Children.AddRange([DiscordNoticeCard.Badge(20), _compactDot, Participants, Overflow, _smallTime]);
+            Closed += (_, _) => SetParticipants([]);
             var header = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto") };
             var identity = new StackPanel
             {
@@ -227,7 +261,7 @@ public sealed partial class NotchWindow
             Grid.SetColumn(join, 1);
             header.Children.AddRange([identity, join]);
             _openView.Children.AddRange([header, _page]);
-            Shape.Children.AddRange([_wash, _glow, _notice, _compact, _openView]);
+            Shape.Children.AddRange([Backdrop, _glow, _notice, _compact, _openView]);
             _box.Child = Shape;
             _box.RenderTransform = _grow;
             Content = _box;
@@ -279,6 +313,31 @@ public sealed partial class NotchWindow
             _smallTime.Text = _largeTime.Text = text;
         }
 
+        public void SetParticipants(IReadOnlyList<VoiceParticipant> people)
+        {
+            const int limit = 5;
+            // Give speakers a place even in a large call, keeping the visible avatars in channel order.
+            var visible = people.Count <= limit ? people : people.Select((person, index) => (person, index))
+                .OrderByDescending(entry => entry.person.Speaking).Take(limit)
+                .OrderBy(entry => entry.index).Select(entry => entry.person).ToArray();
+            var row = Participants.Children;
+            while (row.Count > visible.Count) row.RemoveAt(row.Count - 1);
+            for (int i = 0; i < visible.Count; i++)
+            {
+                var person = visible[i];
+                if (i < row.Count && Equals(row[i].Tag, person)) continue;
+                var avatar = VoiceAvatar(person, compact: true);
+                avatar.Tag = person;
+                if (i == row.Count) row.Add(avatar);
+                else row[i] = avatar;
+            }
+            _compactDot.IsVisible = row.Count == 0;
+            Participants.IsVisible = row.Count > 0;
+            int extra = people.Count - row.Count;
+            Overflow.IsVisible = extra > 0;
+            Overflow.Text = extra > 0 ? "+" + extra : null;
+        }
+
         public void ReleasePage()
         {
             _hover.Stop();
@@ -308,8 +367,10 @@ public sealed partial class NotchWindow
             _notice.Child = notice;
             _notice.IsVisible = _glow.IsVisible = notice != null;
             _compact.IsVisible = notice == null && !open;
-            _wash.IsVisible = _openView.IsVisible = open;
-            Shape.Width = 2 * MaxEar + (open || notice != null ? 372 : 110);
+            _openView.IsVisible = open;
+            if (_sky.Look != _main._sky.Look) _sky.Look = _main._sky.Look;
+            double compactWidth = 110 + 28 * Participants.Children.Count + (Overflow.IsVisible ? 34 : 0);
+            Shape.Width = 2 * MaxEar + (open || notice != null ? 372 : compactWidth);
             if (open)
             {
                 _openView.Measure(new Size(Shape.Width, double.PositiveInfinity));
@@ -330,11 +391,16 @@ public sealed partial class NotchWindow
                 _below = placement.Below;
                 _lastShape = (Shape.Width, Shape.Height);
                 var rect = new Rect(MaxEar, 0, Shape.Width - 2 * MaxEar, Shape.Height);
-                Shape.Clip = _below ? new RectangleGeometry(rect) { RadiusX = radius, RadiusY = radius }
+                Geometry outline = _below ? new RectangleGeometry(rect) { RadiusX = radius, RadiusY = radius }
                     : NotchOutline(rect.Width, rect.Height, radius, MaxEar);
+                Shape.Clip = outline;
+                if (_edge.IsVisible) _edge.Data = outline;
+                _prismRim?.ApplyOutline(outline, Shape.Height);
             }
-            Width = _box.Width = placement.Width / dpi;
-            Height = _box.Height = placement.Height / dpi;
+            // Let the viewbox drive both axes. Updating Window.Width/Height as well
+            // could restore the old compact client size during a native resize.
+            _box.Width = placement.Width / dpi;
+            _box.Height = placement.Height / dpi;
             Position = new PixelPoint(placement.Left, placement.Top);
             if (!IsVisible)
             {
@@ -342,6 +408,7 @@ public sealed partial class NotchWindow
                 if (TryGetPlatformHandle() is { } handle) _main._platform.MakeOverlay(handle.Handle);
                 Position = new PixelPoint(placement.Left, placement.Top);
             }
+            if (IsVisible) UpdateLayout();
             SetRegion();
             if (_animateNext)
             {

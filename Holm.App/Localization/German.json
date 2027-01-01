@@ -618,7 +618,7 @@
   "Battery level {0}": "Akkustand {0}",
   "Discord call overlay": "Discord-Anrufanzeige",
   "Detect Discord microphone use. While the call tab is open, use visible Discord controls and participant names from Windows accessibility.": "Anrufe an der Mikrofonnutzung erkennen. Im offenen Anruf-Tab liest Holm Namen und Schalter aus dem sichtbaren Discord-Fenster über die Windows-Bedienungshilfen.",
-  "No visible participant list in Discord": "In Discord ist keine Teilnehmerliste sichtbar.",
+  "No visible participant list in Discord": "Öffne in Discord den laufenden Sprachkanal.",
   "{0} is speaking": "{0} spricht",
   "Deafen": "Ton aus",
   "Undeafen": "Ton an",
@@ -633,5 +633,8 @@
   "Separate Discord notch": "Eigene Discord-Notch",
   "Show enabled Discord previews and calls beside the main notch. It disappears when idle.": "Zeigt aktivierte Discord-Vorschauen und Anrufe neben der Hauptnotch. Dazwischen verschwindet die zweite Notch.",
   "Detach Discord": "Discord abkoppeln",
-  "Reattach Discord": "Discord wieder andocken"
+  "Reattach Discord": "Discord wieder andocken",
+  "Compact Discord participants": "Discord-Teilnehmer kompakt",
+  "Show initials in the separate notch. Read the call list even without hovering. Speakers have a brighter green ring.": "Zeigt Initialen in der eigenen Notch und liest dafür die Teilnehmerliste auch ohne Mauszeiger. Wer spricht, bekommt einen hellgrünen Ring.",
+  "Check the control in Discord": "Schalter in Discord prüfen"
 }

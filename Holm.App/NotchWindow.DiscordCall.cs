@@ -25,7 +25,6 @@ public sealed partial class NotchWindow
 
     readonly Border _voiceHost = new() { IsVisible = false };
     readonly StackPanel _voicePage = new() { Spacing = 16, Margin = new Thickness(0, 0, 0, 2) };
-    readonly Border _voiceWash = new() { IsVisible = false, IsHitTestVisible = false };
     readonly UniformGrid _voicePeople = new() { Columns = 4 };
     readonly ScrollViewer _voiceScroller = new()
     {
@@ -41,6 +40,13 @@ public sealed partial class NotchWindow
     readonly TextBlock _voiceDuration = new() { FontSize = 14, Foreground = LiveIndicator, VerticalAlignment = VerticalAlignment.Center };
     readonly TextBlock _voiceMicText = VoiceCaption(), _voiceAudioText = VoiceCaption();
     readonly TextBlock _voiceMicIcon = VoiceSymbol(), _voiceAudioIcon = VoiceSymbol();
+    readonly TextBlock _voiceFailure = new()
+    {
+        IsVisible = false, IsHitTestVisible = false, FontSize = 11, Foreground = Look.Ink,
+        Text = L10n.T("Check the control in Discord"), TextTrimming = TextTrimming.CharacterEllipsis,
+        HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Top,
+    };
+    readonly DispatcherTimer _voiceFeedback = new() { Interval = TimeSpan.FromSeconds(2) };
     NotchButton _voiceToolBtn = null!, _voiceMic = null!, _voiceAudio = null!;
 
     static TextBlock VoiceCaption() => new()
@@ -53,31 +59,8 @@ public sealed partial class NotchWindow
         FontFamily = IconFont, FontSize = 17, Foreground = Look.Ink, VerticalAlignment = VerticalAlignment.Center,
     };
 
-    static void PaintVoiceWash(Border surface)
-    {
-        bool light = Designs.Contrast(Look.Current.Ink, 0xFF000000) < 4.5;
-        surface.Background = new LinearGradientBrush
-        {
-            StartPoint = new(0, 0, RelativeUnit.Relative), EndPoint = new(1, 0, RelativeUnit.Relative),
-            GradientStops =
-            {
-                new GradientStop(Color.FromUInt32(light ? 0xFFE1D5FF : 0xFF7852B9), 0),
-                new GradientStop(Color.FromUInt32(light ? 0xFFE4DEFA : 0xFF54468B), 0.41),
-                new GradientStop(Color.FromUInt32(light ? 0xFFC9EFEB : 0xFF226371), 0.83),
-                new GradientStop(Color.FromUInt32(light ? 0xFFA8E9D9 : 0xFF157566), 1),
-            },
-        }.ToImmutable();
-        surface.Child = new Border
-        {
-            Background = light
-                ? Look.VerticalGradient((0xFFF9F8FF, 0), (0xB8F8FAFC, 0.35), (0x00F8FAFC, 1))
-                : Look.VerticalGradient((0xFF0D0D18, 0), (0xCF101123, 0.25), (0x6011112C, 0.63), (0x00121026, 1)),
-        };
-    }
-
     Control BuildVoiceTab()
     {
-        PaintVoiceWash(_voiceWash);
         _voiceScroller.Content = _voicePeople;
         _voicePage.Children.Add(_voiceScroller);
 
@@ -110,6 +93,11 @@ public sealed partial class NotchWindow
         Grid.SetColumn(_voiceAudio, 2);
         actions.Children.Add(_voiceMic);
         actions.Children.Add(_voiceAudio);
+        // Use the gap above the buttons so feedback never moves the next click target.
+        _voiceFailure.Margin = new Thickness(0, -_voicePage.Spacing, 0, 0);
+        Grid.SetColumnSpan(_voiceFailure, 3);
+        actions.Children.Add(_voiceFailure);
+        _voiceFeedback.Tick += (_, _) => VoiceFailure(false);
         _voicePage.Children.Add(actions);
         // The scroll viewer can finish measuring after the participant list changes.
         // Resize the detached window once the new rows have actually been arranged.
@@ -124,7 +112,7 @@ public sealed partial class NotchWindow
         return _voiceHost;
     }
 
-    static Control VoiceAvatar(VoiceParticipant person)
+    static Control VoiceAvatar(VoiceParticipant person, bool compact = false)
     {
         // Initials stay local. Keep a combining sequence or emoji together.
         var initial = StringInfo.GetNextTextElement(person.Name).ToUpperInvariant();
@@ -139,29 +127,38 @@ public sealed partial class NotchWindow
             4 => (0xFF8FBAFF, 0xFF3454A6),
             _ => (0xFFF6C77C, 0xFFA95134),
         };
+        double diameter = compact ? 18 : 48;
+        double ringSize = compact ? 24 : 56;
+        double size = compact ? 28 : 64;
+        bool light = Designs.Contrast(Look.Current.Ink, 0xFF000000) < 4.5;
         var circle = new Border
         {
-            Width = 48, Height = 48, CornerRadius = new CornerRadius(24),
+            Width = diameter, Height = diameter, CornerRadius = new CornerRadius(diameter / 2),
             Background = Look.VerticalGradient((colors.Item1, 0), (colors.Item2, 1)),
             Child = new TextBlock
             {
-                Text = initial, FontSize = 22, FontWeight = FontWeight.SemiBold, Foreground = Brushes.White,
+                Text = initial, FontSize = compact ? 10.5 : 22, FontWeight = FontWeight.SemiBold, Foreground = Brushes.White,
                 HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
-                MaxLines = 1, MaxWidth = 36,
+                MaxLines = 1, MaxWidth = compact ? 16 : 36,
             },
         };
         var ring = new Border
         {
-            Width = 56, Height = 56, CornerRadius = new CornerRadius(28),
-            BorderBrush = person.Speaking ? Look.Brush(Designs.Contrast(Look.Current.Ink, 0xFF000000) < 4.5
-                ? 0xFF038447 : 0xFF58F5A0) : Brushes.Transparent,
-            BorderThickness = new Thickness(2.5), Child = circle,
+            Width = ringSize, Height = ringSize, CornerRadius = new CornerRadius(ringSize / 2),
+            BorderBrush = person.Speaking ? Look.Brush(light ? 0xFF038447 : 0xFF58F5A0)
+                : compact ? Look.Brush(light ? 0x70038447u : 0x7058F5A0u) : Brushes.Transparent,
+            BorderThickness = new Thickness(compact ? (person.Speaking ? 2 : 1) : 2.5), Child = circle,
         };
         var avatar = new Border
         {
-            Width = 64, Height = 64, CornerRadius = new CornerRadius(32), HorizontalAlignment = HorizontalAlignment.Center,
+            Width = size, Height = size, CornerRadius = new CornerRadius(size / 2), HorizontalAlignment = HorizontalAlignment.Center,
             Background = person.Speaking ? Look.Brush(0x4457F5A0) : Brushes.Transparent, Child = ring,
         };
+        if (compact)
+        {
+            AutomationProperties.SetName(avatar, person.Speaking ? L10n.Format("{0} is speaking", person.Name) : person.Name);
+            return avatar;
+        }
         var label = new TextBlock
         {
             Text = person.Name, TextAlignment = TextAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis,
@@ -173,7 +170,7 @@ public sealed partial class NotchWindow
     }
 
     DiscordCallSnapshot _voiceState = DiscordCallSnapshot.Empty;
-    CancellationTokenSource? _voiceSession;
+    CancellationTokenSource? _voiceSession, _voiceRead;
     record VoiceAction(DiscordControl Control, bool Expected, long Expires);
     VoiceAction? _voiceAction;
     TaskCompletionSource? _voiceWake;
@@ -211,25 +208,44 @@ public sealed partial class NotchWindow
             deaf ? L10n.T("Restore audio in Discord") : L10n.T("Mute audio and microphone in Discord"));
     }
 
-    // Both layouts share one session. Leaving the call view or switching calls
-    // drops all names and cancels queued input.
+    // The full panel owns the controls. Only an explicit compact opt-in keeps
+    // the roster visible when the pointer leaves the separate notch.
     bool _voiceOpen;
+    SensorUse? _voiceSource;
+    bool CompactVoice => CanShowSide && DiscordTabEnabled && _settings.DiscordCompactParticipants &&
+        _discordNotch != null && !_sideOpen && _sideCall != null && _sideNotice == null;
 
     void SyncVoiceTab(bool visible)
     {
-        if (_voiceOpen == visible) return;
+        var voice = visible ? (_sideOpen ? _sideCall : _call) : CompactVoice ? _sideCall : null;
+        if (_voiceOpen == visible && _voiceSource == voice) return;
+        var keep = voice != null && _voiceSource == voice ? _voiceState.People : null;
         _voiceOpen = visible;
-        _voiceWash.IsVisible = visible && !_sideOpen;
+        _voiceSource = voice;
         _voiceSession?.Cancel();
         _voiceSession = null;
+        _voiceRead = null;
         _voiceAction = null;
         _voiceWake = null;
+        VoiceFailure(false);
         _voiceScroller.Offset = default;
         RenderVoice(DiscordCallSnapshot.Empty);
-        var voice = _sideOpen ? _sideCall : _call;
-        if (!visible || SelfTestFolder != null || _discordCall == null || voice == null) return;
+        if (keep is { Count: > 0 })
+        {
+            var roster = new DiscordCallSnapshot(keep, null, null);
+            if (visible) RenderVoice(roster);
+            else _voiceState = roster;
+        }
+        if (SelfTestFolder != null || _discordCall == null || voice == null) return;
         _voiceSession = new CancellationTokenSource();
         _ = PollVoiceAsync(_discordCall, voice.Key, _voiceSession);
+    }
+
+    void VoiceFailure(bool show)
+    {
+        _voiceFeedback.Stop();
+        _voiceFailure.IsVisible = show;
+        if (show) _voiceFeedback.Start();
     }
 
     void RequestVoiceAction(DiscordControl control)
@@ -238,8 +254,10 @@ public sealed partial class NotchWindow
             (_sideOpen ? _sideCall == null : !DiscordTabAvailable)) return;
         var state = control == DiscordControl.Microphone ? _voiceState.Muted : _voiceState.Deafened;
         if (!state.HasValue || (control == DiscordControl.Microphone && _voiceState.Deafened == true)) return;
+        VoiceFailure(false);
         _voiceAction = new(control, state.Value, Environment.TickCount64 + 1500);
         _voiceMic.IsEnabled = _voiceAudio.IsEnabled = false;
+        _voiceRead?.Cancel();
         _voiceWake?.TrySetResult();
     }
 
@@ -255,6 +273,7 @@ public sealed partial class NotchWindow
                 var action = _voiceAction;
                 if (action != null)
                 {
+                    bool sent = false;
                     long remaining = action.Expires - Environment.TickCount64;
                     if (remaining > 0)
                     {
@@ -263,23 +282,46 @@ public sealed partial class NotchWindow
                         var clickToken = timeout.Token;
                         try
                         {
-                            await Task.Run(() => platform.TryToggle(app, action.Control, action.Expected, clickToken), clickToken)
+                            sent = await Task.Run(() => Environment.TickCount64 < action.Expires &&
+                                platform.TryToggle(app, action.Control, action.Expected, clickToken), clickToken)
                                 .WaitAsync(clickToken);
                         }
-                        catch (OperationCanceledException) when (!token.IsCancellationRequested) { }
+                        catch (Exception ex) when (ex is not OutOfMemoryException) { } // Timeout or provider disappeared.
                     }
                     token.ThrowIfCancellationRequested();
                     _voiceAction = null;
+                    if (!sent) VoiceFailure(true);
                 }
                 DiscordCallSnapshot view;
+                bool compact = !_voiceOpen;
                 using (var timeout = CancellationTokenSource.CreateLinkedTokenSource(token))
                 {
                     timeout.CancelAfter(TimeSpan.FromSeconds(2));
-                    var readToken = timeout.Token;
-                    try { view = await Task.Run(() => platform.Read(app, readToken), readToken).WaitAsync(readToken); }
-                    catch (OperationCanceledException) when (!token.IsCancellationRequested) { view = DiscordCallSnapshot.Empty; }
+                    // A click interrupts the optional participant scan. Wait for the worker to
+                    // release the provider before invoking, unless the whole read times out.
+                    using var read = _voiceRead = CancellationTokenSource.CreateLinkedTokenSource(timeout.Token);
+                    var readToken = read.Token;
+                    try
+                    {
+                        view = await Task.Run(() => compact
+                            ? new DiscordCallSnapshot(platform.ReadPeople(app, readToken), null, null)
+                            : platform.Read(app, readToken), readToken).WaitAsync(timeout.Token);
+                    }
+                    catch (Exception ex) when (ex is not OutOfMemoryException) { view = DiscordCallSnapshot.Empty; }
+                    finally { if (_voiceRead == read) _voiceRead = null; }
                 }
                 token.ThrowIfCancellationRequested();
+                if (compact)
+                {
+                    if (!_voiceState.People.SequenceEqual(view.People))
+                    {
+                        _voiceState = view;
+                        SyncDiscordNotch();
+                    }
+                    await Task.Delay(view.People.Count == 0 ? 2400 : 850, token);
+                    continue;
+                }
+                if (_voiceAction != null) continue; // Ignore the interrupted snapshot and handle the click first.
                 bool resize = view.People.Count != _voiceState.People.Count;
                 if (action != null || view.Muted != _voiceState.Muted || view.Deafened != _voiceState.Deafened ||
                     !_voiceState.People.SequenceEqual(view.People))
@@ -291,7 +333,6 @@ public sealed partial class NotchWindow
                         else ApplyState(animate: true);
                     }
                 }
-                if (_voiceAction != null) continue;
                 _voiceWake = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
                 int pause = view.People.Count == 0 ? (view.Muted.HasValue ? 1000 : 2000) : 650;
                 await Task.WhenAny(_voiceWake.Task, Task.Delay(pause, token));

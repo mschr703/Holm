@@ -38,7 +38,8 @@ public sealed partial class NotchWindow : Window
     readonly Panel _backdrop = new();
     readonly PrismGlass? _prismRim = Look.Prism ? new() { IsHitTestVisible = false } : null;
     // The design's line around the notch (Neon, Terminal, Brutalist …), drawn inside it: the clip keeps the outer half off.
-    readonly Avalonia.Controls.Shapes.Path _edge = new()
+    readonly Avalonia.Controls.Shapes.Path _edge = NotchEdge();
+    static Avalonia.Controls.Shapes.Path NotchEdge() => new()
     {
         IsHitTestVisible = false, IsVisible = Look.Current.Edge != 0, Stroke = Look.Brush(Look.Current.Edge),
         StrokeThickness = Look.Current.EdgeWidth * 2,

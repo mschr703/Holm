@@ -31,6 +31,7 @@ public sealed partial class NotchWindow
     static readonly IBrush Ink = Look.Ink;
 
     // Backdrop
+    readonly IBrush _notchFill = Look.NotchFill();
     // Two layers for the cover's colours: a new cover fades in on top of the old one.
     readonly Border _artLayerA = new() { Opacity = 0, IsHitTestVisible = false, Child = new Border { Background = Brushes.Black, Opacity = 0.5 } };
     readonly Border _artLayerB = new() { Opacity = 0, IsHitTestVisible = false, Child = new Border { Background = Brushes.Black, Opacity = 0.5 } };
@@ -143,18 +144,24 @@ public sealed partial class NotchWindow
         Stretch = Stretch.Uniform, MaxWidth = width, MaxHeight = height, UseLayoutRounding = false,
     };
 
+    // Both windows draw the same theme at their own size, including the shoulders.
+    void BuildNotchBackdrop(Panel panel, SkyLayer sky, Border artA, Border artB)
+    {
+        panel.Background = _notchFill;
+        panel.Children.Add(sky);
+        if (Look.Aero) panel.Children.Add(new AeroScenery());
+        DesignDetail.AddTo(panel, Look.Current);
+        if (DotTextBlock.Enabled) panel.Children.Add(new Rectangle { Fill = DotMatrix.Grid(Look.Current.Ink), IsHitTestVisible = false });
+        panel.Children.Add(artA);
+        panel.Children.Add(artB);
+    }
+
     void BuildViews()
     {
         // One backdrop for the notch and its concave "shoulders", so the cover colours flow into both.
         (_artFront, _artBack) = (_artLayerA, _artLayerB);
-        _backdrop.Children.Add(new Rectangle { Fill = Look.NotchFill() });
-        if (Look.Aero) _backdrop.Children.Add(new AeroScenery());
-        DesignDetail.AddTo(_backdrop, Look.Current);
-        if (DotTextBlock.Enabled) _backdrop.Children.Add(new Rectangle { Fill = DotMatrix.Grid(Look.Current.Ink), IsHitTestVisible = false });
-        _backdrop.Children.Add(_artLayerA);
-        _backdrop.Children.Add(_artLayerB);
+        BuildNotchBackdrop(_backdrop, _sky, _artLayerA, _artLayerB);
         _backdrop.Children.Add(_discordGlow);
-        _backdrop.Children.Add(_voiceWash);
         _backdrop.Children.Add(_edge);
         if (_prismRim != null) _backdrop.Children.Add(_prismRim);
 
@@ -269,7 +276,7 @@ public sealed partial class NotchWindow
         clockStack.Children.Add(_dateText);
         clockHeader.Children.Add(clockStack);
         BuildWeather(clockHeader);
-        BuildSky(clockStack);
+        clockStack.Children.Insert(0, _greeting);
         clockStack.Children.Add(_winterCountdown);
         clockStack.Children.Add(_winterVillage);
         _clockPanel.Children.Add(clockHeader);

@@ -67,6 +67,22 @@ public sealed partial class NotchWindow
         };
         separate.Click += (_, _) => SetDiscordDetached(!_settings.DiscordDetached);
         menu.Items.Add(separate);
+        if (_discordCall != null || SelfTestFolder != null)
+        {
+            var people = new MenuItem
+            {
+                Header = L10n.T("Compact Discord participants"), ToggleType = MenuItemToggleType.CheckBox,
+                IsChecked = _settings.DiscordCompactParticipants,
+                IsEnabled = _settings.DiscordDetached && DiscordTabEnabled,
+            };
+            people.Click += (_, _) =>
+            {
+                bool on = !_settings.DiscordCompactParticipants;
+                if (!_settings.ChangeSwitch(!on, on, v => _settings.DiscordCompactParticipants = v)) UnsavedExtra(on);
+                SyncDiscordNotch();
+            };
+            menu.Items.Add(people);
+        }
     }
 
     void SetDraggable(bool on)

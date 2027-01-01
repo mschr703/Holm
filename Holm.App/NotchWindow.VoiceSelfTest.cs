@@ -22,10 +22,10 @@ public sealed partial class NotchWindow
         ShowPrivacy();
         ApplyState(animate: false);
         if (_state != NotchState.Call || !_voiceToolBtn.IsVisible || _voiceToolBtn != _toolBar.Children[0] ||
-            _callRow.IsVisible || _voiceWash.IsVisible || _voiceSession != null)
+            _callRow.IsVisible || _voiceOpen || _voiceSession != null)
             throw new InvalidOperationException("Discord did not select the compact call or opened the tab early.");
         SetExpanded(true);
-        if (_tool != Tool.DiscordCall || !_voiceWash.IsVisible || !_voiceFallback.IsVisible ||
+        if (_tool != Tool.DiscordCall || !_voiceOpen || !_voiceHost.IsVisible || !_voiceFallback.IsVisible ||
             _voiceMic.IsEnabled || _voiceAudio.IsEnabled || _voiceSession != null)
             throw new InvalidOperationException("Inaccessible call controls must stay disabled.");
         void Picture(string name)
@@ -65,7 +65,7 @@ public sealed partial class NotchWindow
             throw new InvalidOperationException("Large channels must scroll and unavailable controls must be disabled.");
         void CheckClosed()
         {
-            if (_voicePeople.Children.Count != 0 || _voiceWash.IsVisible || _voiceSession != null || _voiceState.People.Count != 0)
+            if (_voicePeople.Children.Count != 0 || _voiceOpen || _voiceSession != null || _voiceState.People.Count != 0)
                 throw new InvalidOperationException("A closed voice tab kept member information.");
         }
         ToggleTool(Tool.DiscordCall);

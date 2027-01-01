@@ -64,6 +64,8 @@ public sealed partial class NotchWindow
             .. (_discordCall == null ? Array.Empty<SettingsSwitch>() : new[] {
                 DesktopSwitch("Discord call overlay", "\uE95B", "Detect Discord microphone use. While the call tab is open, use visible Discord controls and participant names from Windows accessibility.",
                     s => s.DiscordCallOverlay, v => _settings.DiscordCallOverlay = v, SyncSensors),
+                DesktopSwitch("Compact Discord participants", "\uE95B", "Show initials in the separate notch. Read the call list even without hovering. Speakers have a brighter green ring.",
+                    s => s.DiscordCompactParticipants, v => _settings.DiscordCompactParticipants = v),
             }),
             DesktopSwitch("Pause music on calls", "\uE769", "Watch for calls independently. Resume only playback paused by Holm.",
                 s => s.PauseForCalls, v => _settings.PauseForCalls = v, SyncSensors),
