@@ -122,8 +122,9 @@ public sealed partial class NotchWindow
         SetNotchPosition(0);
         AddNotice(alert);
         await Picture("side-notice");
-        Check(!_discordNotch!.Placement.OnLeft && _sideNotice != null && _sideExpiry.IsEnabled &&
-            !_peekActive && _state == NotchState.Media, "The notification replaced the primary notch.");
+        Check(!_discordNotch!.Placement.OnLeft, $"Detached preview stayed on the left at {Position} with {_discordNotch.Placement}.");
+        Check(_sideNotice != null && _sideExpiry.IsEnabled, "Missing detached preview or expiry timer.");
+        Check(!_peekActive && _state == NotchState.Media, $"A detached preview displaced the player with {_state}.");
         ClearDiscordSideNotice();
         Check(_discordNotch != null && _sideNotice == null && !_sideExpiry.IsEnabled, "The timer did not return.");
         _settings.Calls = true;

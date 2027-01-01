@@ -141,6 +141,11 @@ public sealed partial class NotchWindow : Window
 
         InitMotion();
         InitPositionDrag();
+        // X11 reports a move asynchronously. Re-align with the actual origin on arrival.
+        PositionChanged += (_, _) =>
+        {
+            if (_discordNotch != null) UpdatePositionShift();
+        };
 
         BuildContextMenu();
         _media.Changed += OnMediaChanged;
