@@ -125,6 +125,8 @@ internal sealed class AppSettings
     public bool DiscordDetached { get; set; }
     /// <summary>Keep reading the active call's roster while the separate notch is compact.</summary>
     public bool DiscordCompactParticipants { get; set; }
+    /// <summary>Read the current voice channel's visible avatars locally on Windows.</summary>
+    public bool DiscordProfilePictures { get; set; }
     public bool AiLauncher { get; set; }
     public bool NetworkTools { get; set; }
     public bool PingAuthenticator { get; set; }

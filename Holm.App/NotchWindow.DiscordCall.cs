@@ -1,7 +1,9 @@
 // Modified for Holm Local by mschr703 (2026).
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using System.Runtime.InteropServices;
 using System.Threading;
 using System.Threading.Tasks;
 using Avalonia;
@@ -10,6 +12,8 @@ using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Avalonia.Media.Imaging;
+using Avalonia.Platform;
 using Avalonia.Threading;
 using Holm.App.Controls;
 using Holm.Platform;
@@ -112,7 +116,68 @@ public sealed partial class NotchWindow
         return _voiceHost;
     }
 
-    static Control VoiceAvatar(VoiceParticipant person, bool compact = false)
+    // The provider supplies only a tiny, already-decoded square. The circular border
+    // clips the image brush and owns its bitmap only while attached to a window.
+    sealed class VoiceFace(string? avatarBgra) : Border
+    {
+        const int Side = VoiceParticipant.AvatarSize, Stride = Side * 4, Bytes = Stride * Side;
+        WriteableBitmap? _picture;
+        IBrush? _initialFill;
+
+        protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
+        {
+            base.OnAttachedToVisualTree(e);
+            if (_picture != null || avatarBgra == null || avatarBgra.Length != (Bytes + 2) / 3 * 4) return;
+            var pixels = new byte[Bytes];
+            if (!Convert.TryFromBase64String(avatarBgra, pixels, out int count) || count != Bytes) return;
+            try
+            {
+                _picture = new WriteableBitmap(new PixelSize(Side, Side), new Vector(96, 96), PixelFormat.Bgra8888, AlphaFormat.Opaque);
+                using (var buffer = _picture.Lock())
+                {
+                    for (int y = 0; y < Side; y++)
+                        Marshal.Copy(pixels, y * Stride, buffer.Address + y * buffer.RowBytes, Stride);
+                }
+                _initialFill = Background;
+                Background = new ImageBrush(_picture) { Stretch = Stretch.UniformToFill };
+                Child!.IsVisible = false;
+            }
+            catch (Exception ex) when (ex is not OutOfMemoryException) { ReleasePicture(); }
+        }
+
+        protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+        {
+            ReleasePicture();
+            base.OnDetachedFromVisualTree(e);
+        }
+
+        void ReleasePicture()
+        {
+            if (_picture == null) return;
+            if (_initialFill != null) Background = _initialFill;
+            Child!.IsVisible = true;
+            _picture.Dispose();
+            _picture = null;
+        }
+    }
+
+    // Keep unchanged portraits attached when a different person starts speaking.
+    static void SetVoiceAvatars(Panel panel, IReadOnlyList<VoiceParticipant> people, bool compact)
+    {
+        var row = panel.Children;
+        while (row.Count > people.Count) row.RemoveAt(row.Count - 1);
+        for (int i = 0; i < people.Count; i++)
+        {
+            var person = people[i];
+            if (i < row.Count && Equals(row[i].Tag, person)) continue;
+            var avatar = VoiceAvatar(person, compact);
+            avatar.Tag = person;
+            if (i == row.Count) row.Add(avatar);
+            else row[i] = avatar;
+        }
+    }
+
+    static Control VoiceAvatar(VoiceParticipant person, bool compact)
     {
         // Initials stay local. Keep a combining sequence or emoji together.
         var initial = StringInfo.GetNextTextElement(person.Name).ToUpperInvariant();
@@ -127,11 +192,11 @@ public sealed partial class NotchWindow
             4 => (0xFF8FBAFF, 0xFF3454A6),
             _ => (0xFFF6C77C, 0xFFA95134),
         };
-        double diameter = compact ? 18 : 48;
-        double ringSize = compact ? 24 : 56;
+        double diameter = compact ? 20 : 48;
+        double ringSize = compact ? 26 : 56;
         double size = compact ? 28 : 64;
         bool light = Designs.Contrast(Look.Current.Ink, 0xFF000000) < 4.5;
-        var circle = new Border
+        var circle = new VoiceFace(person.AvatarBgra)
         {
             Width = diameter, Height = diameter, CornerRadius = new CornerRadius(diameter / 2),
             Background = Look.VerticalGradient((colors.Item1, 0), (colors.Item2, 1)),
@@ -145,9 +210,8 @@ public sealed partial class NotchWindow
         var ring = new Border
         {
             Width = ringSize, Height = ringSize, CornerRadius = new CornerRadius(ringSize / 2),
-            BorderBrush = person.Speaking ? Look.Brush(light ? 0xFF038447 : 0xFF58F5A0)
-                : compact ? Look.Brush(light ? 0x70038447u : 0x7058F5A0u) : Brushes.Transparent,
-            BorderThickness = new Thickness(compact ? (person.Speaking ? 2 : 1) : 2.5), Child = circle,
+            BorderBrush = person.Speaking ? Look.Brush(light ? 0xFF038447 : 0xFF58F5A0) : null,
+            BorderThickness = new Thickness(person.Speaking ? (compact ? 2 : 2.5) : 0), Child = circle,
         };
         var avatar = new Border
         {
@@ -179,9 +243,8 @@ public sealed partial class NotchWindow
     {
         if (!_voiceState.People.SequenceEqual(view.People))
         {
-            _voicePeople.Children.Clear();
             _voicePeople.Columns = Math.Clamp(view.People.Count, 1, 4);
-            foreach (var person in view.People) _voicePeople.Children.Add(VoiceAvatar(person));
+            SetVoiceAvatars(_voicePeople, view.People, compact: false);
         }
         _voiceState = view;
         _voiceScroller.IsVisible = view.People.Count != 0;
@@ -212,14 +275,18 @@ public sealed partial class NotchWindow
     // the roster visible when the pointer leaves the separate notch.
     bool _voiceOpen;
     SensorUse? _voiceSource;
+    IDiscordCallPlatform? _voicePictures;
     bool CompactVoice => CanShowSide && DiscordTabEnabled && _settings.DiscordCompactParticipants &&
         _discordNotch != null && !_sideOpen && _sideCall != null && _sideNotice == null;
 
     void SyncVoiceTab(bool visible)
     {
         var voice = visible ? (_sideOpen ? _sideCall : _call) : CompactVoice ? _sideCall : null;
-        if (_voiceOpen == visible && _voiceSource == voice) return;
-        var keep = voice != null && _voiceSource == voice ? _voiceState.People : null;
+        bool pictures = voice != null && _settings.DiscordProfilePictures && SelfTestFolder == null && _discordCall != null;
+        bool sameCall = _voiceSource == voice && pictures == (_voicePictures != null);
+        if (_voiceOpen == visible && sameCall) return;
+        var keep = voice != null && sameCall ? _voiceState.People : null;
+        if (!sameCall) _voicePictures = pictures ? _discordCall!.WithProfilePictures() : null;
         _voiceOpen = visible;
         _voiceSource = voice;
         _voiceSession?.Cancel();
@@ -238,7 +305,7 @@ public sealed partial class NotchWindow
         }
         if (SelfTestFolder != null || _discordCall == null || voice == null) return;
         _voiceSession = new CancellationTokenSource();
-        _ = PollVoiceAsync(_discordCall, voice.Key, _voiceSession);
+        _ = PollVoiceAsync(_voicePictures ?? _discordCall, voice.Key, _voiceSession);
     }
 
     void VoiceFailure(bool show)

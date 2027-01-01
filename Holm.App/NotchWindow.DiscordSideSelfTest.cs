@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
+using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Holm.Platform;
 using WinNotch;
@@ -119,25 +120,39 @@ public sealed partial class NotchWindow
         }
         var small = _discordNotch!;
         Check(_voiceSource == null && !CompactVoice, "The timer alone started a participant session.");
+        Check(small.CompactBadge.IsVisible, "The timer lost its Discord badge.");
         Compact();
-        Roster(new VoiceParticipant("Mina", false));
+        string photo = SampleVoicePicture();
+        Roster(new VoiceParticipant("Mina", false, new string('!', photo.Length)));
+        CheckVoiceAvatar(small.Participants.Children[0], speaking: false, picture: false);
+        Roster(new VoiceParticipant("Mina", false, photo));
         await Picture("side-solo");
-        Check(small.Participants.Children.Count == 1 && small.Shape.Height == 32 &&
+        var face = CheckVoiceAvatar(small.Participants.Children[0], speaking: false, picture: true);
+        Check(!small.CompactBadge.IsVisible && small.Participants.Children.Count == 1 && small.Shape.Height == 32 &&
             !small.Overflow.IsVisible && _voicePeople.Children.Count == 0, "Solo compact view missing.");
         SetSideOpen(true);
+        Check(face.Background is not ImageBrush, "The compact portrait survived a change of view.");
         foreach (var (suffix, muted, deaf) in new[] { ("", false, false), ("-muted", true, false), ("-deafened", true, true) })
         {
-            RenderVoice(new([new("Mina", false)], muted, deaf));
+            RenderVoice(new([new("Mina", false, photo)], muted, deaf));
             await Picture("side-solo-open" + suffix);
+            Check(!small.ExpandedBadge.IsVisible, "The expanded roster still has a Discord badge.");
+            CheckVoiceAvatar(_voicePeople.Children[0], speaking: false, picture: true);
         }
         SetSideOpen(false);
-        Roster(new("Mina", false), new("Jona", true), new("Leo", false), new("Sam", false));
+        Roster(new VoiceParticipant("Mina", true, photo));
+        await Picture("side-solo-speaking");
+        CheckVoiceAvatar(small.Participants.Children[0], speaking: true, picture: true);
+        Roster(new("Mina", false, photo), new("Jona", true), new("Leo", false), new("Sam", false));
         await Picture("side-people");
+        CheckVoiceAvatar(small.Participants.Children[0], speaking: false, picture: true);
+        CheckVoiceAvatar(small.Participants.Children[1], speaking: true, picture: false);
         Check(small.Participants.Children.Count == 4 && small.Participants.Children[1].Tag is VoiceParticipant { Speaking: true } &&
             !_voiceMic.IsEnabled && !_voiceAudio.IsEnabled, "Missing speaker or active controls in the compact row.");
-        Roster(new("Mina", false), new("Jona", false), new("Leo", false), new("Sam", true));
+        Roster(new("Mina", false, photo), new("Jona", false), new("Leo", false), new("Sam", true));
         await Picture("side-people-other");
-        Roster(new("Mina", false), new("Jona", false), new("Leo", false), new("Sam", false),
+        CheckVoiceAvatar(small.Participants.Children[1], speaking: false, picture: false);
+        Roster(new("Mina", false, photo), new("Jona", false), new("Leo", false), new("Sam", false),
             new("Jay", false), new("Lina", false), new("Toni", true));
         await Picture("side-overflow");
         Check(small.Participants.Children.Count == 5 && small.Overflow.IsVisible && small.Overflow.Text == "+2" &&
@@ -159,6 +174,7 @@ public sealed partial class NotchWindow
             "Opting out retained the compact roster.");
         SetSideOpen(true);
         await Picture("side-fallback");
+        Check(_discordNotch!.ExpandedBadge.IsVisible, "Discord badge missing when no roster is available.");
         Check(!_voiceMic.IsEnabled && !_voiceAudio.IsEnabled && _voiceHost.Child == null &&
             !_voiceHost.IsVisible && _voiceOpen, "Unavailable voice controls or duplicate host.");
         // Simulate a single frame of an album change, without loading a real cover.
@@ -171,7 +187,7 @@ public sealed partial class NotchWindow
             "The detached background did not follow the cover fade.");
         _artFront.Opacity = oldOpacity;
         _artFront.Background = oldBrush;
-        VoiceParticipant[] people = [new("Mina", false), new("Jona", true), new("Leo", false), new("Sam", false)];
+        VoiceParticipant[] people = [new("Mina", false, photo), new("Jona", true), new("Leo", false), new("Sam", false)];
         foreach (bool other in new[] { false, true })
         {
             people[1] = new("Jona", !other);

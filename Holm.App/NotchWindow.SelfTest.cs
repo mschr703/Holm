@@ -647,9 +647,43 @@ public sealed partial class NotchWindow
             throw new InvalidOperationException("Disconnect failed to restore the initial state.");
     }
 
+    void CheckBackupReview(SettingsWindow hub, string folder)
+    {
+        if (SelfTestFolder == null || !AppSettings.ReadOnly) throw new InvalidOperationException("Missing isolated profile.");
+        var source = new AppSettings
+        {
+            Design = "matcha", AccentColor = "#1A3386", NotchPosition = .8, NotchClock = true,
+            DiscordCallOverlay = true, DiscordDetached = true, DiscordCompactParticipants = true, DiscordProfilePictures = true,
+            CodexUsage = true, ClaudeUsage = true, ClaudeRing = false, Weather = true, ClipboardHistory = true,
+        };
+        var target = new AppSettings { NoteText = "Local" };
+        var backup = SettingsBackup.Parse(SettingsBackup.Export(source, startAtSignIn: true));
+        var page = hub.GetVisualDescendants().OfType<BackupView>().Single();
+        void Press(string key)
+        {
+            hub.UpdateLayout();
+            page.GetVisualDescendants().OfType<Button>().Single(b => Equals(b.Content, L10n.T(key)))
+                .RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        }
+        bool confirmed = false;
+        void Accept() => confirmed = backup.Restore(target, () => true);
+        page.Review(backup, Accept);
+        Press("Cancel");
+        if (confirmed || target.NotchClock) throw new InvalidOperationException("Cancel applied the backup.");
+        page.Review(backup, Accept);
+        hub.UpdateLayout();
+        using var picture = new RenderTargetBitmap(new PixelSize((int)hub.Bounds.Width, (int)hub.Bounds.Height));
+        picture.Render(hub);
+        picture.Save(Path.Combine(folder, "settings-backup-review.png"), new PngBitmapEncoderOptions());
+        Press("Apply and restart");
+        if (!confirmed || !backup.StartAtSignIn || !target.NotchClock || !target.DiscordProfilePictures || !target.CodexUsage
+            || target.ClaudeRing || target.Design != source.Design || target.AccentColor != source.AccentColor || target.NoteText != "Local")
+            throw new InvalidOperationException("Backup review lost settings or changed device-local data.");
+    }
+
     async Task SnapshotHubAsync(string folder)
     {
-        foreach (var page in new[] { "general", "usage", "local", "start", "design", "language", "extras" })
+        foreach (var page in new[] { "general", "backup", "usage", "local", "start", "design", "language", "extras" })
         {
             ShowHub(page);
             await Task.Delay(350);
@@ -658,6 +692,7 @@ public sealed partial class NotchWindow
             using var picture = new RenderTargetBitmap(new PixelSize((int)hub.Bounds.Width, (int)hub.Bounds.Height));
             picture.Render(hub);
             picture.Save(Path.Combine(folder, "settings-" + page + ".png"), new PngBitmapEncoderOptions());
+            if (page == "backup") CheckBackupReview(hub, folder);
             if (page == "usage") CheckProviderControls(hub);
             if (page == "extras") await CheckExtraControlsAsync(hub, folder);
         }

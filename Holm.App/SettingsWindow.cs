@@ -22,6 +22,7 @@ namespace Holm.App;
 sealed record SettingsSwitch(string Header, string Glyph, string? Help, Func<bool> Get, Action<bool> Set, bool Default, string? ActionLabel = null, Action? RunAction = null)
 {
     public Func<IBrush, double, Control>? Icon { get; init; }
+    public Func<WinNotch.AppSettings, bool>? Read { get; init; }
 }
 
 /// <summary>A page of switches.</summary>
@@ -88,7 +89,7 @@ sealed partial class SettingsWindow : Window
     public bool IsLocked => _lockOverlay?.IsVisible == true;
 
     public string Page { get; private set; } = "";
-    bool HasChanges => _rows.Any(r => r.Setting.Get() != r.Toggle.IsOn);
+    internal bool HasChanges => _rows.Any(r => r.Setting.Get() != r.Toggle.IsOn);
 
     public SettingsWindow(INotchWindowPlatform platform, IReadOnlyList<SettingsGroup> groups, string versionLabel, Func<bool> animations,
                           string start, IReadOnlyList<HubPage> extra, Func<string, bool>? verifyPassword = null)
@@ -701,7 +702,7 @@ sealed partial class SettingsWindow : Window
         return row;
     }
 
-    void ApplyChanges()
+    internal void ApplyChanges()
     {
         foreach (var (setting, toggle) in _rows)
         {

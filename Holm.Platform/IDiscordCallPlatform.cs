@@ -4,7 +4,13 @@ using System.Threading;
 
 namespace Holm.Platform;
 
-public sealed record VoiceParticipant(string Name, bool Speaking);
+/// <summary>AvatarBgra is an optional in-memory square of opaque BGRA pixels in base64.
+/// A value type comparison avoids rebuilding the UI when polling an unchanged picture.</summary>
+public sealed record VoiceParticipant(string Name, bool Speaking, string? AvatarBgra = null)
+{
+    public const int AvatarSize = 32;
+    public override string ToString() => $"VoiceParticipant (speaking={Speaking}, picture={AvatarBgra != null})";
+}
 public enum DiscordControl { Microphone, Audio }
 
 /// <summary>Null means the control could not be identified. Never infer one state from the other.</summary>
@@ -16,6 +22,8 @@ public sealed record DiscordCallSnapshot(IReadOnlyList<VoiceParticipant> People,
 /// <summary>Used only for a visible, opted-in call view. All names are transient.</summary>
 public interface IDiscordCallPlatform
 {
+    /// <summary>Return a reader with an in-memory portrait cache for one visible call.</summary>
+    IDiscordCallPlatform WithProfilePictures() => this;
     DiscordCallSnapshot Read(string app, CancellationToken token);
     IReadOnlyList<VoiceParticipant> ReadPeople(string app, CancellationToken token) => [];
     bool TryToggle(string app, DiscordControl control, bool expected, CancellationToken token);

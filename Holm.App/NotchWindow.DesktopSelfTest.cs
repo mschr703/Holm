@@ -97,6 +97,9 @@ public sealed partial class NotchWindow
             Flip("Discord call overlay");
             Check(_settings.DiscordCallOverlay && _settings.Calls && !_settings.DiscordPreview, "Discord call switch missed.");
             Flip("Compact Discord participants");
+            Check(!_settings.DiscordProfilePictures, "Compact mode opted into profile pictures.");
+            Flip("Discord profile pictures");
+            Check(_settings.DiscordProfilePictures, "Discord profile pictures did not turn on.");
             Check(_settings.DiscordCompactParticipants && !_settings.DiscordDetached && _voiceSession == null,
                 "Compact participants must not enable an integration or detach the notch.");
         }
@@ -104,6 +107,7 @@ public sealed partial class NotchWindow
         await HubPicture("privacy");
         if (_discordCall != null)
         {
+            Flip("Discord profile pictures");
             Flip("Compact Discord participants");
             Flip("Discord call overlay");
         }

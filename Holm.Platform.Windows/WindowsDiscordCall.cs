@@ -11,7 +11,8 @@ using static Holm.Platform.Windows.DesktopControls;
 namespace Holm.Platform.Windows;
 
 /// <summary>Visible voice controls of a running Discord desktop window. No credentials,
-/// client files, private protocols, screen capture, audio input or synthesized keystrokes.</summary>
+/// client files, private protocols, audio input or synthesized keystrokes.
+/// The separate portrait option samples the rendered Discord sidebar.</summary>
 internal sealed class WindowsDiscordCall : IDiscordCallPlatform
 {
     const int Enabled = 30010, Offscreen = 30022, ItemStatus = 30026, CanInvoke = 30031, CanToggle = 30041, ToggleState = 30086;
@@ -56,28 +57,34 @@ internal sealed class WindowsDiscordCall : IDiscordCallPlatform
 
     sealed record ControlState(IElement Element, bool Active, bool Toggle);
     sealed record Pair(ControlState Mic, ControlState Audio);
-    readonly SemaphoreSlim _access = new(1, 1);
+    readonly SemaphoreSlim _access;
+    readonly DiscordPortraits? _portraits;
+
+    public WindowsDiscordCall() => _access = new(1, 1);
+    WindowsDiscordCall(SemaphoreSlim access) => (_access, _portraits) = (access, new DiscordPortraits());
+    public IDiscordCallPlatform WithProfilePictures() => new WindowsDiscordCall(_access);
 
     public DiscordCallSnapshot Read(string app, CancellationToken token) =>
-        WithWindow(app, token, DiscordCallSnapshot.Empty, (ui, root) => ReadPanel(ui, root, token));
+        WithWindow(app, token, DiscordCallSnapshot.Empty, (ui, root, window) => ReadPanel(ui, root, token, _portraits, window));
 
     public IReadOnlyList<VoiceParticipant> ReadPeople(string app, CancellationToken token) =>
         WithWindow<IReadOnlyList<VoiceParticipant>>(app, token, [],
-            (ui, root) => ReadParticipants(ui, root, token, UserStrip(ui, root)));
+            (ui, root, window) => ReadParticipants(ui, root, token, UserStrip(ui, root), _portraits, window));
 
-    internal static DiscordCallSnapshot ReadPanel(IAutomation ui, IElement root, CancellationToken token)
+    internal static DiscordCallSnapshot ReadPanel(IAutomation ui, IElement root, CancellationToken token,
+        DiscordPortraits? pictures = null, nint window = 0)
     {
         if (token.IsCancellationRequested) return DiscordCallSnapshot.Empty;
         var panel = UserStrip(ui, root);
         var pair = FindPair(ui, root, token, panel);
         IReadOnlyList<VoiceParticipant> people;
-        try { people = ReadParticipants(ui, root, token, panel); }
+        try { people = ReadParticipants(ui, root, token, panel, pictures, window); }
         catch (COMException) { people = []; }
         return new DiscordCallSnapshot(people, pair?.Mic.Active, pair?.Audio.Active);
     }
 
     public bool TryToggle(string app, DiscordControl control, bool expected, CancellationToken token) =>
-        WithWindow(app, token, false, (ui, root) => TogglePanel(ui, root, control, expected, token));
+        WithWindow(app, token, false, (ui, root, _) => TogglePanel(ui, root, control, expected, token));
 
     internal static bool TogglePanel(IAutomation ui, IElement root, DiscordControl control, bool expected, CancellationToken token)
     {
@@ -95,7 +102,7 @@ internal sealed class WindowsDiscordCall : IDiscordCallPlatform
         return true;
     }
 
-    T WithWindow<T>(string app, CancellationToken token, T fallback, Func<IAutomation, IElement, T> run)
+    T WithWindow<T>(string app, CancellationToken token, T fallback, Func<IAutomation, IElement, nint, T> run)
     {
         if (!Calls.IsDiscord(app) || token.IsCancellationRequested ||
             Thread.CurrentThread.GetApartmentState() != ApartmentState.MTA)
@@ -118,7 +125,7 @@ internal sealed class WindowsDiscordCall : IDiscordCallPlatform
                     if (window == IntPtr.Zero || !IsWindowVisible(window) ||
                         GetWindowThreadProcessId(window, out int owner) == 0 || process.Id != owner) continue;
                     var ui = (IAutomation)new Automation8();
-                    return run(ui, ui.ElementFromHandle(window));
+                    return run(ui, ui.ElementFromHandle(window), window);
                 }
             }
             finally { foreach (var process in processes) process.Dispose(); }
@@ -260,7 +267,8 @@ internal sealed class WindowsDiscordCall : IDiscordCallPlatform
     }
 
     // Do not enumerate members from other voice channels in the server sidebar.
-    static IReadOnlyList<VoiceParticipant> ChannelPeople(IAutomation ui, IElement root, IElement strip, CancellationToken token)
+    static IReadOnlyList<VoiceParticipant> ChannelPeople(IAutomation ui, IElement root, IElement strip,
+        CancellationToken token, DiscordPortraits? pictures, nint window)
     {
         var endCall = strip.FindAll(Descendants, ui.And(ui.Property(ControlType, Button),
             Named(ui, ["Disconnect", "Verbindung trennen"])));
@@ -290,6 +298,7 @@ internal sealed class WindowsDiscordCall : IDiscordCallPlatform
         int size = members.Length();
         if (size is < 1 or > 64) return [];
         var results = new List<VoiceParticipant>(size);
+        var rows = pictures == null ? null : new List<DiscordPortraits.Row>(size);
         var text = ui.Property(ControlType, Text);
         var indicators = ui.Or(ui.Property(ClassName, "avatarSpeaking_", MatchSubstring),
             ui.Property(ClassName, "speaking_", MatchSubstring));
@@ -318,18 +327,23 @@ internal sealed class WindowsDiscordCall : IDiscordCallPlatform
                 }
             }
             results.Add(person with { Speaking = speaking });
+            rows?.Add(new(member, label));
         }
+        if (pictures != null && !token.IsCancellationRequested)
+            pictures.Apply(window, anchor, rows!, results, token);
         return results;
     }
 
-    static IReadOnlyList<VoiceParticipant> ReadParticipants(IAutomation ui, IElement root, CancellationToken token, IElement? strip)
+    static IReadOnlyList<VoiceParticipant> ReadParticipants(IAutomation ui, IElement root, CancellationToken token,
+        IElement? strip, DiscordPortraits? pictures, nint window)
     {
         if (token.IsCancellationRequested) return [];
         if (strip != null)
         {
-            var peopleInChannel = ChannelPeople(ui, root, strip, token);
+            var peopleInChannel = ChannelPeople(ui, root, strip, token, pictures, window);
             if (peopleInChannel.Count > 0 || token.IsCancellationRequested) return peopleInChannel;
         }
+        pictures?.Clear();
         var groups = root.FindAll(Descendants, ui.And(Roles(ui, List, Group, Pane), Named(ui, MemberLists)));
         if (groups.Length() != 1) return [];
         var group = groups.GetElement(0);

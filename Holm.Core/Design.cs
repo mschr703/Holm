@@ -83,7 +83,7 @@ internal sealed record Design
 internal static class Designs
 {
     public static readonly string Folder = Path.Combine(Diag.Folder, "designs");
-    const int MaxFileBytes = 64 * 1024;
+    internal const int MaxFileBytes = 64 * 1024;
     internal const int MaxImportedFiles = 64;
 
     public static readonly IReadOnlyList<Design> BuiltIn = new Design[]

@@ -16,6 +16,21 @@ Fahr oben in der Bildschirmmitte über die Notch. Über das Zahnrad oder einen
 Rechtsklick kommst du in die Einstellungen. Die Sprache kannst du unter
 „Language“ auf Deutsch stellen.
 
+Einstellungen sichern
+
+Wähle unter „Einstellungen“ → „Sicherung“ die Schaltfläche „Exportieren…“.
+Eine JSON-Datei enthält das aktive Design einschließlich eigener Farben,
+die Anordnung, Größen, Position, Tastenkürzel, Funktionsschalter, KI-Anzeigen
+und den Autostart. Übernimm ausstehende Änderungen vor dem Export.
+
+Mit „Importieren…“ wählst du die Datei aus. Prüfe die Zusammenfassung
+und bestätige mit „Übernehmen und neu starten“. Verwende nur Sicherungen
+aus vertrauenswürdigen Quellen. Bewahre die Datei privat auf, weil sie
+deinen Wetterort und Namen aus Meldungsregeln enthalten kann.
+Anmeldungen, Schlüssel, Sperrkennwort, lokale Dateipfade, Notizen,
+Erinnerungen und Verläufe bleiben auf deinem Gerät. Auf einem neuen Gerät
+musst du Berechtigungen und Zugänge bei Bedarf wieder einrichten.
+
 Position
 
 Klicke mit der rechten Maustaste auf die Notch und wähle unter „Position“
@@ -84,9 +99,10 @@ links. Ohne Anruf oder Vorschau verschwindet sie.
 
 Mit der „Discord-Anrufanzeige“ kannst du unter „Position“ zusätzlich
 „Discord-Teilnehmer kompakt“ einschalten. Holm zeigt dann auch ohne
-Mauszeiger bis zu fünf Initialen und die Zahl der weiteren Teilnehmer.
-Der dünne grüne Rand wird heller und breiter, wenn Discord meldet, dass
-jemand spricht. Beim Darüberfahren siehst du die Namen und Schalter.
+Mauszeiger bis zu fünf Profilbilder oder Initialen und die Zahl weiterer
+Teilnehmer. Sobald Teilnehmer sichtbar sind, verschwindet das Discord-Logo.
+Ein grüner Ring erscheint nur, wenn Holm Sprachaktivität erkennt.
+Beim Darüberfahren siehst du die Namen und Schalter.
 
 Discord-Vorschau
 
@@ -108,8 +124,14 @@ Anrufschaltern. Die Dauer zählt ab dem Zugriff der Discord-Desktop-App
 auf dein Mikrofon. Auch ein Mikrofontest kann die Anzeige auslösen.
 
 Öffne die Notch während eines Anrufs. Im Telefon-Tab siehst du die Namen
-und Initialen, die Discord über die Windows-Bedienungshilfen bereitstellt.
-Ein grüner Ring markiert, wer gerade spricht, sofern Discord das meldet.
+aus den Windows-Bedienungshilfen. Unter „Privatsphäre“ kannst du zusätzlich
+„Discord-Profilbilder“ einschalten. Öffne den verbundenen Sprachkanal in
+Discord und lass die Teilnehmer in der Seitenleiste kurz sichtbar.
+Holm liest ihre Profilbilder aus einer lokalen Darstellung der Seitenleiste.
+Danach kannst du Discord minimieren. Holm behält die Bilder nur für die
+angezeigte Anrufliste im Arbeitsspeicher. Wenn kein Bild verfügbar ist,
+erscheinen Initialen. Bei minimiertem Discord hängt die Sprecheranzeige
+davon ab, ob Discord die Sprachaktivität über die Bedienungshilfen meldet.
 „Stumm“ schaltet dein Mikrofon in Discord aus. „Ton aus“ schaltet in
 Discord Ton und Mikrofon aus. „Ton an“ hebt das wieder auf.
 

@@ -24,7 +24,7 @@ public sealed partial class NotchWindow
     SettingsWindow? _settingsWindow;
 
     SettingsSwitch Switch(string header, string glyph, string? help, Func<AppSettings, bool> get, Action<bool> set, string? actionLabel = null, Action? runAction = null)
-        => new(header, glyph, help, () => get(_settings), set, get(new AppSettings()), actionLabel, runAction);
+        => new(header, glyph, help, () => get(_settings), set, get(new AppSettings()), actionLabel, runAction) { Read = get };
 
     SettingsSwitch[] StartPageSwitches() => new[]
     {
@@ -122,9 +122,10 @@ public sealed partial class NotchWindow
                 new HubPage("usage", "", L10n.T("AI usage"), L10n.T("Show your account limits in the notch."), BuildUsageSettings, Icon: AiUsageDial),
                 new HubPage(StartPage.Key, "\uE8A9", L10n.T("Start page"), L10n.T("Arrange sections and tools."), BuildStartPage),
                 new HubPage("language", "", L10n.T("Language"), L10n.T("The language Holm speaks."), LanguagePage, Top: true),
+                new HubPage("design", "", L10n.T("Design"), L10n.T("Theme and accent colour."), DesignPage),
+                new HubPage("backup", "\uE896", L10n.T("Backup"), L10n.T("Transfer your settings in one JSON file."), BuildBackupPage),
                 new HubPage("lock", "\uE72E", L10n.T("Settings lock"), L10n.T("Ask for a password when opening settings."), BuildLockPage),
-                new HubPage("ping", "\uE72E", "PingID", L10n.T("Optional local one-time codes."), BuildPingPage),
-                new HubPage("design", "", L10n.T("Design"), L10n.T("Theme and accent colour."), DesignPage) },
+                new HubPage("ping", "\uE72E", "PingID", L10n.T("Optional local one-time codes."), BuildPingPage) },
             verifyPassword: _settings.SettingsLockHash is { Length: > 0 } hash ? password => SettingsLock.Verify(hash, password) : null);
         if ((Screens.Primary ?? (Screens.All.Count > 0 ? Screens.All[0] : null)) is { } screen)
             _settingsWindow.Height = Math.Min(740, screen.WorkingArea.Height / screen.Scaling - 24);

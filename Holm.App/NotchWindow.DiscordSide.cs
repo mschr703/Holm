@@ -183,7 +183,8 @@ public sealed partial class NotchWindow
             HorizontalAlignment = HorizontalAlignment.Center,
         };
         readonly TextBlock _smallTime = Duration(), _largeTime = Duration();
-        readonly Border _compactDot = Dot();
+        internal readonly Border CompactBadge = DiscordNoticeCard.Badge(20);
+        internal readonly Border ExpandedBadge = DiscordNoticeCard.Badge(24);
         internal readonly StackPanel Participants = new()
         {
             Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center, IsVisible = false,
@@ -205,12 +206,6 @@ public sealed partial class NotchWindow
         {
             FontSize = 13, FontWeight = FontWeight.SemiBold, Foreground = Look.Ink,
             VerticalAlignment = VerticalAlignment.Center,
-        };
-
-        static Border Dot() => new()
-        {
-            Width = 6, Height = 6, CornerRadius = new CornerRadius(3),
-            Background = SensorInk(0xFF53EDAA, 0xFF027852), VerticalAlignment = VerticalAlignment.Center,
         };
 
         // Share the existing blurred cover, shade and crossfade. No second decoder or animation clock.
@@ -245,7 +240,7 @@ public sealed partial class NotchWindow
             main.BuildNotchBackdrop(Backdrop, _sky, MirrorArt(main._artLayerA), MirrorArt(main._artLayerB));
             Backdrop.Children.Add(_edge);
             if (_prismRim != null) Backdrop.Children.Add(_prismRim);
-            _compact.Children.AddRange([DiscordNoticeCard.Badge(20), _compactDot, Participants, Overflow, _smallTime]);
+            _compact.Children.AddRange([CompactBadge, Participants, Overflow, _smallTime]);
             Closed += (_, _) => SetParticipants([]);
             var header = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto") };
             var identity = new StackPanel
@@ -254,9 +249,8 @@ public sealed partial class NotchWindow
             };
             var title = VoiceCaption();
             title.Text = "Discord";
-            title.Margin = new Thickness(0, 0, 3, 0);
             _largeTime.Foreground = Look.InkA(0xDA);
-            identity.Children.AddRange([DiscordNoticeCard.Badge(24), title, Dot(), _largeTime]);
+            identity.Children.AddRange([ExpandedBadge, title, _largeTime]);
             var join = main.DiscordDockButton(detach: false);
             Grid.SetColumn(join, 1);
             header.Children.AddRange([identity, join]);
@@ -320,20 +314,10 @@ public sealed partial class NotchWindow
             var visible = people.Count <= limit ? people : people.Select((person, index) => (person, index))
                 .OrderByDescending(entry => entry.person.Speaking).Take(limit)
                 .OrderBy(entry => entry.index).Select(entry => entry.person).ToArray();
-            var row = Participants.Children;
-            while (row.Count > visible.Count) row.RemoveAt(row.Count - 1);
-            for (int i = 0; i < visible.Count; i++)
-            {
-                var person = visible[i];
-                if (i < row.Count && Equals(row[i].Tag, person)) continue;
-                var avatar = VoiceAvatar(person, compact: true);
-                avatar.Tag = person;
-                if (i == row.Count) row.Add(avatar);
-                else row[i] = avatar;
-            }
-            _compactDot.IsVisible = row.Count == 0;
-            Participants.IsVisible = row.Count > 0;
-            int extra = people.Count - row.Count;
+            SetVoiceAvatars(Participants, visible, compact: true);
+            CompactBadge.IsVisible = visible.Count == 0;
+            Participants.IsVisible = visible.Count > 0;
+            int extra = people.Count - visible.Count;
             Overflow.IsVisible = extra > 0;
             Overflow.Text = extra > 0 ? "+" + extra : null;
         }
@@ -368,8 +352,9 @@ public sealed partial class NotchWindow
             _notice.IsVisible = _glow.IsVisible = notice != null;
             _compact.IsVisible = notice == null && !open;
             _openView.IsVisible = open;
+            ExpandedBadge.IsVisible = _main._voiceState.People.Count == 0;
             if (_sky.Look != _main._sky.Look) _sky.Look = _main._sky.Look;
-            double compactWidth = 110 + 28 * Participants.Children.Count + (Overflow.IsVisible ? 34 : 0);
+            double compactWidth = 80 + (CompactBadge.IsVisible ? 20 : 28 * Participants.Children.Count) + (Overflow.IsVisible ? 34 : 0);
             Shape.Width = 2 * MaxEar + (open || notice != null ? 372 : compactWidth);
             if (open)
             {

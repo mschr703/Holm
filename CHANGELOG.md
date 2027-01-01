@@ -2,7 +2,8 @@
 
 ## 2.10.3 (test build)
 
-- The Discord call view uses the main notch's background. An optional compact row keeps up to five initials and a count visible between hovers. A bright green ring indicates reported speaking activity.
+- Export and restore a single settings file under Backup. It includes the selected design, layout, feature switches and startup preference. Account credentials and local content stay on the device.
+- The Discord call view matches the main notch. The optional compact row keeps up to five participants and a count visible. Profile pictures are a separate option on Windows. The Discord badge disappears when participants are visible and green rings appear only for active speakers.
 - Recognize the current Windows Discord voice channel and German audio switches, including minimized windows that still expose their controls. Failed clicks show a brief hint.
 - Discord can now open in its own notch next to the main one. Use the Position menu or the arrows in a call to detach and reattach it. Existing permissions and alert filters still apply.
 - Added a Position menu for the left edge, centre, right edge and free dragging. The notch can now reach either edge of the selected display and opens towards the centre.

@@ -33,10 +33,12 @@ public sealed class DiscordCallTests
         var previous = JsonSerializer.Deserialize<AppSettings>("{\"DiscordCallOverlay\":true}")!;
         Assert.False(previous.DiscordDetached);
         Assert.False(previous.DiscordCompactParticipants);
-        var settings = new AppSettings { DiscordDetached = true, DiscordCompactParticipants = true };
+        Assert.False(previous.DiscordProfilePictures);
+        var settings = new AppSettings { DiscordDetached = true, DiscordCompactParticipants = true, DiscordProfilePictures = true };
         var restored = JsonSerializer.Deserialize<AppSettings>(JsonSerializer.Serialize(settings))!;
         Assert.True(restored.DiscordDetached);
         Assert.True(restored.DiscordCompactParticipants);
+        Assert.True(restored.DiscordProfilePictures);
         Assert.False(restored.DiscordCallOverlay);
         Assert.False(restored.DiscordPreview);
         Assert.False(restored.Notifications);
@@ -147,6 +149,47 @@ public sealed class DiscordCallTests
     [InlineData("Disconnect", DiscordControl.Audio, 1, null)]
     public void Only_unambiguous_self_controls_are_accepted(string label, DiscordControl control, int? toggle, bool? expected)
         => Assert.Equal(expected, WindowsDiscordCall.ActionState(label, control, toggle));
+
+    [Fact]
+    public void Portrait_region_never_overlaps_the_name_or_extends_outside_the_visible_sidebar()
+    {
+        double[] row = [200, 80, 310, 48], label = [260, 88, 140, 32];
+        var box = DiscordPortraits.Region(row, label, 10, 20, 1600, 900);
+        Assert.Equal(new DiscordPortraits.Box(190, 60, 59, 48), box);
+        Assert.Null(DiscordPortraits.Region(row, label, 10, 20, 1600, 90));
+        Assert.Null(DiscordPortraits.Region(row, label, 10, 20, 410, 900));
+        Assert.Null(DiscordPortraits.Region(row, [240, 88, 140, 32], 10, 20, 1600, 900));
+        Assert.Null(DiscordPortraits.Region(row, [260, 140, 140, 32], 10, 20, 1600, 900));
+        Assert.Null(DiscordPortraits.Region([], label, 10, 20, 1600, 900));
+    }
+
+    [Theory]
+    [InlineData(32)]
+    [InlineData(48)]
+    [InlineData(64)]
+    public void A_green_photo_is_silent_and_a_speaking_ring_is_never_baked_into_the_portrait(int h)
+    {
+        int w = h * 5 / 4;
+        var pixels = new int[w * h];
+        Assert.Null(DiscordPortraits.Portrait(pixels, w, h, out _));
+        for (int y = 0; y < h; y++)
+        for (int x = 0; x < w; x++)
+            if (Radius(x, y) < 0.375) pixels[y * w + x] = 0x28A458;
+        string? still = DiscordPortraits.Portrait(pixels, w, h, out bool speaking);
+        Assert.NotNull(still);
+        Assert.Equal(VoiceParticipant.AvatarSize * VoiceParticipant.AvatarSize * 4, Convert.FromBase64String(still).Length);
+        Assert.False(speaking);
+        for (int y = 0; y < h; y++)
+        for (int x = 0; x < w; x++)
+            if (Radius(x, y) is >= 0.375 and < 0.4375) pixels[y * w + x] = 0x23A55A;
+        Assert.Equal(still, DiscordPortraits.Portrait(pixels, w, h, out speaking));
+        Assert.True(speaking);
+        Array.Fill(pixels, 0x23A55A);
+        Assert.Null(DiscordPortraits.Portrait(pixels, w, h, out speaking));
+        Assert.False(speaking);
+
+        double Radius(int x, int y) => Math.Sqrt(Math.Pow(x + 0.5 - w / 2, 2) + Math.Pow(y + 0.5 - h / 2, 2)) / h;
+    }
 
     [Fact]
     public void A_closed_panel_does_not_read_or_invoke_anything()

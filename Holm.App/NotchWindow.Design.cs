@@ -197,7 +197,7 @@ public sealed partial class NotchWindow
     }
 
     /// <summary>Starts Holm anew (it waits for this one to let go) and closes this one.</summary>
-    void RestartHolm()
+    bool RestartHolm()
     {
         try
         {
@@ -206,9 +206,10 @@ public sealed partial class NotchWindow
             foreach (string argument in command.Skip(1)) start.ArgumentList.Add(argument);
             start.ArgumentList.Add("--restart");
             using var restarted = Process.Start(start);
-            if (restarted == null) return;
+            if (restarted == null) return false;
             (Avalonia.Application.Current?.ApplicationLifetime as IClassicDesktopStyleApplicationLifetime)?.Shutdown();
+            return true;
         }
-        catch (Exception ex) { Diag.Error(ex); }
+        catch (Exception ex) { Diag.Error(ex); return false; }
     }
 }
