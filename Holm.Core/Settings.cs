@@ -121,6 +121,8 @@ internal sealed class AppSettings
     public bool DiscordPreview { get; set; }
     /// <summary>Show the Discord voice tab and its accessible controls only when requested.</summary>
     public bool DiscordCallOverlay { get; set; }
+    /// <summary>Show enabled Discord activities alongside the main notch. No additional permissions.</summary>
+    public bool DiscordDetached { get; set; }
     public bool AiLauncher { get; set; }
     public bool NetworkTools { get; set; }
     public bool PingAuthenticator { get; set; }

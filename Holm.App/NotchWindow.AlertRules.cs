@@ -51,7 +51,7 @@ public sealed partial class NotchWindow
                 if (saved || !on)
                 {
                     if (!_settings.ClosedNotchMessages) _unread = 0;
-                    if (_settings.MutePopOuts || _settings.QuietHours || (ShowingDiscord && !_settings.DiscordPreview))
+                    if (_settings.MutePopOuts || _settings.QuietHours || ((ShowingDiscord || _sideNotice != null) && !_settings.DiscordPreview))
                         DismissNoticePeek();
                     RenderNotices();
                 }

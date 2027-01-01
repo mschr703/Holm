@@ -129,9 +129,13 @@ public sealed partial class NotchWindow
         {
             _collapseDelay.Stop();
             if (SelfTestFolder != null || Environment.TickCount64 < _suppressPointerExitUntil) return;
-            // Dragging a slider, a menu open or typing: try again shortly.
+            // Shrinking now would also move Discord out from under the pointer.
             if (PinnedClockOpen) return;
-            if (_menuOpen || KeepOpenForTyping || _volSlider.IsDragging || _mixerDragging) { _collapseDelay.Start(); return; }
+            if (_menuOpen || KeepOpenForTyping || _volSlider.IsDragging || _mixerDragging || _discordNotch?.IsPointerOver == true)
+            {
+                _collapseDelay.Start();
+                return;
+            }
             if (!_island.IsPointerOver) SetExpanded(false);
         };
         _island.PointerEntered += (_, e) =>

@@ -2,6 +2,7 @@
 
 ## 2.10.3 (test build)
 
+- Discord can now open in its own notch next to the main one. Use the Position menu or the arrows in a call to detach and reattach it. Existing permissions and alert filters still apply.
 - Added a Position menu for the left edge, centre, right edge and free dragging. The notch can now reach either edge of the selected display and opens towards the centre.
 - Added an optional Discord card under Alerts. It shows the desktop notification title, an initial and one line of text for a few seconds. It uses the existing notification permission, filters and quiet hours. Message previews default to off.
 - Added an independent Discord call tab under Privacy on Windows. The compact view estimates duration from microphone use. The open view can show visible participants, speaking indicators and Discord's own mute and deafen controls where the desktop client exposes them to accessibility tools. The tab defaults to off.

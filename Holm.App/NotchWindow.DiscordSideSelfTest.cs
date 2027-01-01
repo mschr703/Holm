@@ -1,0 +1,172 @@
+// Modified for Holm Local by mschr703 (2027).
+using System;
+using System.IO;
+using System.Threading.Tasks;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Interactivity;
+using Avalonia.Media.Imaging;
+using Holm.Platform;
+using WinNotch;
+
+namespace Holm.App;
+
+public sealed partial class NotchWindow
+{
+    async Task CheckDetachedDiscordAsync(string folder)
+    {
+        if (SelfTestFolder == null || !AppSettings.ReadOnly) throw new InvalidOperationException("Missing isolated profile.");
+        void Check(bool ok, string detail)
+        {
+            if (!ok) throw new InvalidOperationException(detail);
+        }
+        void Toggle()
+        {
+            var menu = new MenuItem();
+            FillPositionMenu(menu);
+            var option = (MenuItem)menu.Items[5]!;
+            Check(option.IsChecked == _settings.DiscordDetached, "Stale detach menu.");
+            option.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+        }
+        async Task Picture(string name)
+        {
+            ApplyState(animate: false);
+            var side = _discordNotch ?? throw new InvalidOperationException("No second notch.");
+            await Task.Delay(130);
+            FreezeForPicture();
+            side.SetDuration("12:48");
+            side.UpdateLayout();
+            CheckNotchWidth();
+            var p = side.Placement;
+            var bounds = ChosenScreen()!.Bounds;
+            int x = side.Position.X, y = side.Position.Y;
+            Check(side.IsVisible && !side.ShowActivated && !side.ShowInTaskbar && _voiceSession == null,
+                "The second notch took focus or started a live session.");
+            Check(Math.Abs(p.Left - x) <= 2 && Math.Abs(p.Top - y) <= 2 &&
+                x >= bounds.X - 1 && x + p.Width <= bounds.Right + 1 &&
+                y >= bounds.Y - 1 && y + p.Height <= bounds.Bottom + 1, "Second notch left the monitor.");
+            var a = _backdrop.TranslatePoint(default, this)!.Value;
+            var b = _backdrop.TranslatePoint(new Point(_backdrop.Width, _backdrop.Height), this)!.Value;
+            Check(x + p.Width <= Position.X + a.X * RenderScaling + 1 ||
+                x >= Position.X + b.X * RenderScaling - 1 || y >= Position.Y + b.Y * RenderScaling - 1,
+                "The two notches overlapped.");
+            Check(Math.Abs(side.ClientSize.Width * side.RenderScaling - p.Width) <= 2 &&
+                side.ClientSize.Height * side.RenderScaling >= p.Height - 2, "Second window clipped its content.");
+            if (_sideOpen)
+                foreach (var button in new[] { _voiceMic, _voiceAudio })
+                {
+                    var end = button.TranslatePoint(new Point(button.Bounds.Width, button.Bounds.Height), side.Shape);
+                    Check(end.HasValue && end.Value.X <= side.Shape.Width - MaxEar && end.Value.Y <= side.Shape.Height - 8,
+                        "A call control was cut off in " + name);
+                }
+            var view = (Control)side.Content!;
+            var size = new PixelSize((int)Math.Ceiling(view.Bounds.Width * 2), (int)Math.Ceiling(view.Bounds.Height * 2));
+            using var bitmap = new RenderTargetBitmap(size, new Vector(192, 192));
+            bitmap.Render(view);
+            bitmap.Save(Path.Combine(folder, name + ".png"), new PngBitmapEncoderOptions());
+        }
+
+        bool animations = _settings.Animations, calls = _settings.Calls;
+        var position = _settings.NotchPosition;
+        var oldSensors = _allSensors;
+        var oldInfo = _info;
+        _settings.Animations = _settings.Calls = false;
+        SetNotchPosition(null);
+        Toggle();
+        Check(_settings.DiscordDetached && !_settings.DiscordCallOverlay && !_settings.DiscordPreview &&
+            _discordNotch == null, "Detaching should not start a Discord feature.");
+        _settings.DiscordCallOverlay = true;
+        _info = new MediaInfo { IsPlaying = true, Title = "Field recordings", Artist = "Local player", App = "Player" };
+        RefreshMediaUi();
+        var now = DateTime.UtcNow;
+        var discord = new SensorUse(Sensor.Microphone, "Discord", "Discord", now.AddSeconds(-768));
+        _allSensors = [discord];
+        ShowPrivacy();
+        await Picture("side");
+        Check(_state == NotchState.Media && _call == null && _sideCall == discord && !_voiceToolBtn.IsVisible &&
+            !_discordNotch!.Placement.OnLeft && !_voiceOpen && _callTick.IsEnabled, "Discord replaced the player.");
+        SetSideOpen(true);
+        await Picture("side-fallback");
+        Check(!_voiceMic.IsEnabled && !_voiceAudio.IsEnabled && _voiceHost.Child == null &&
+            !_voiceWash.IsVisible && _voiceOpen, "Unavailable voice controls or duplicate background.");
+        VoiceParticipant[] people = [new("Mina", false), new("Jona", true), new("Leo", false), new("Sam", false)];
+        foreach (bool other in new[] { false, true })
+        {
+            people[1] = new("Jona", !other);
+            people[3] = new("Sam", other);
+            foreach (var (suffix, muted, deaf) in new[] { ("", false, false), ("-muted", true, false), ("-deafened", true, true) })
+            {
+                RenderVoice(new([.. people], muted, deaf));
+                await Picture((other ? "side-other" : "side-open") + suffix);
+                Check(_voiceMic.IsEnabled == !deaf && _voiceAudio.IsEnabled && _voicePeople.Children.Count == 4,
+                    "The detached controls lost their state.");
+            }
+        }
+        SetExtra(Extra.Notifications, true);
+        _notificationAccess = NotificationAccess.Allowed;
+        _settings.DiscordPreview = true;
+        var alert = new SystemNotification("Discord", "Lina", "Bist du gleich im Call?", DateTimeOffset.UtcNow);
+        AddNotice(alert);
+        Check(_sideOpen && _sideNotice == null && !_peekActive, "An alert covered the call controls.");
+        SetExpanded(true);
+        ShowTool(Tool.Calculator);
+        await Picture("side-with-tool");
+        Check(_state == NotchState.Expanded && _tool == Tool.Calculator && _voiceOpen &&
+            _voicePeople.Children.Count == 4, "Opening another tool closed the second notch.");
+        SetExpanded(false);
+        SetNotchPosition(1);
+        await Picture("side-right");
+        Check(_discordNotch!.Placement.OnLeft && _voiceOpen, "The side notch did not switch sides.");
+        SetSideOpen(false);
+        Check(!_voiceOpen && _voicePeople.Children.Count == 0 && _voiceHost.Child == _voicePage, "Stale call content.");
+        SetNotchPosition(0);
+        AddNotice(alert);
+        await Picture("side-notice");
+        Check(!_discordNotch!.Placement.OnLeft && _sideNotice != null && _sideExpiry.IsEnabled &&
+            !_peekActive && _state == NotchState.Media, "The notification replaced the primary notch.");
+        ClearDiscordSideNotice();
+        Check(_discordNotch != null && _sideNotice == null && !_sideExpiry.IsEnabled, "The timer did not return.");
+        _settings.Calls = true;
+        var zoom = new SensorUse(Sensor.Microphone, "Zoom", "Zoom", now.AddSeconds(-43));
+        _allSensors = [discord, zoom];
+        ShowPrivacy();
+        Check(_call == zoom && _sideCall == discord && _callRow.IsVisible, "A second call was lost.");
+        SetSideOpen(true);
+        RenderVoice(new(people, false, false));
+        _hiddenForFullscreen = true;
+        ApplyState(animate: false);
+        Check(_discordNotch == null && _voicePeople.Children.Count == 0 && !_sideOpen, "Fullscreen retained voice data.");
+        _hiddenForFullscreen = false;
+        ApplyState(animate: false);
+        Check(_discordNotch != null && !_sideOpen, "Fullscreen restored member names.");
+        Toggle();
+        Check(_call == discord && _discordNotch == null && _voiceToolBtn.IsVisible && !_peekActive, "Reattaching lost the call.");
+        SetExpanded(true);
+        Check(_voiceOpen && _voiceHost.Child == _voicePage && _voiceWash.IsVisible, "Inline tab did not recover.");
+        Toggle();
+        Check(_sideCall == discord && _call == zoom && !_voiceOpen && !_voiceToolBtn.IsVisible, "Inline tab stayed open.");
+        SetExpanded(false);
+        _settings.Calls = _settings.DiscordCallOverlay = false;
+        _allSensors = [];
+        ShowPrivacy();
+        Check(_discordNotch == null && !_callTick.IsEnabled, "A detached call survived opt-out.");
+        _settings.MutePopOuts = true;
+        AddNotice(alert);
+        Check(_discordNotch == null, "Muted alert opened a second notch.");
+        _settings.MutePopOuts = false;
+        AddNotice(alert);
+        Check(_sideNotice != null, "A separate preview required microphone access.");
+        SetExtra(Extra.Notifications, false);
+        Check(_discordNotch == null && _sideNotice == null && !_sideExpiry.IsEnabled, "Revocation retained message text.");
+        _settings.DiscordPreview = false;
+        Toggle();
+        _settings.Calls = calls;
+        _allSensors = oldSensors;
+        _info = oldInfo;
+        RefreshMediaUi();
+        ShowPrivacy();
+        SetNotchPosition(position);
+        ApplyState(animate: false);
+        _settings.Animations = animations;
+    }
+}

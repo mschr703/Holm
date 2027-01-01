@@ -69,6 +69,19 @@ Der jeweilige Verlauf in Holm verschwindet beim Ausschalten. Unter
 „Meldungen“ findest du die Anzahl ungelesener Meldungen, Ruhezeit,
 Ausnahmen und ausgeblendete Apps. Das betrifft nur die Ansichten in Holm.
 
+Eigene Discord-Notch
+
+Klicke mit der rechten Maustaste auf die Notch und wähle „Position“ →
+„Eigene Discord-Notch“. Während eines Anrufs geht das auch über die
+Pfeile in der Anrufansicht. Mit den Pfeilen dockst du Discord wieder an.
+
+Die zweite Notch zeigt nur die unten einzeln eingeschalteten Funktionen.
+Deine Musik und Werkzeuge bleiben in der Hauptnotch. Eine Nachricht kann
+auch dann kurz daneben erscheinen, wenn die Hauptnotch geöffnet ist.
+Fahre mit der Maus über die Anrufdauer, um die Anrufansicht zu öffnen.
+Die zweite Notch folgt der Hauptnotch und wechselt am rechten Rand nach
+links. Ohne Anruf oder Vorschau verschwindet sie.
+
 Discord-Vorschau
 
 Schalte unter „Extras“ die Benachrichtigungen ein. Aktiviere dann bei

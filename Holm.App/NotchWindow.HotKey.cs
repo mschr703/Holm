@@ -88,6 +88,7 @@ public sealed partial class NotchWindow
     /// <summary>Any peek or idle task card on its way: gone, so it can't show over the opening or closing notch.</summary>
     void ClearPopOuts()
     {
+        DismissDiscordSide();
         EndPeek();
         _volumeTimer.Stop();
         _volumePeek = false;
@@ -101,6 +102,7 @@ public sealed partial class NotchWindow
 
     void ShowNotchWindow(bool fadeIn = false)
     {
+        SyncDiscordNotch();
         if (IsVisible) { if (fadeIn && Opacity < 1) FadeWindow(to: 1, ms: 160); return; }
         if (fadeIn && _settings.Animations) Opacity = 0;
         Show();

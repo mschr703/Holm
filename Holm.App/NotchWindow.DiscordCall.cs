@@ -10,6 +10,7 @@ using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Avalonia.Threading;
 using Holm.App.Controls;
 using Holm.Platform;
 using WinNotch;
@@ -20,9 +21,10 @@ public sealed partial class NotchWindow
 {
     readonly IDiscordCallPlatform? _discordCall;
     bool DiscordTabEnabled => _settings.DiscordCallOverlay && (_discordCall != null || SelfTestFolder != null);
-    bool DiscordTabAvailable => DiscordTabEnabled && _call != null && Calls.IsDiscord(_call.Key);
+    bool DiscordTabAvailable => DiscordTabEnabled && !_settings.DiscordDetached && _call != null && Calls.IsDiscord(_call.Key);
 
-    readonly StackPanel _voicePage = new() { IsVisible = false, Spacing = 16, Margin = new Thickness(0, 0, 0, 2) };
+    readonly Border _voiceHost = new() { IsVisible = false };
+    readonly StackPanel _voicePage = new() { Spacing = 16, Margin = new Thickness(0, 0, 0, 2) };
     readonly Border _voiceWash = new() { IsVisible = false, IsHitTestVisible = false };
     readonly UniformGrid _voicePeople = new() { Columns = 4 };
     readonly ScrollViewer _voiceScroller = new()
@@ -31,6 +33,11 @@ public sealed partial class NotchWindow
         HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
     };
     readonly StackPanel _voiceFallback = new() { Spacing = 5, Height = 90, HorizontalAlignment = HorizontalAlignment.Center };
+    readonly StackPanel _voiceFallbackHeader = new()
+    {
+        Orientation = Orientation.Horizontal, Spacing = 10, HorizontalAlignment = HorizontalAlignment.Center,
+        Margin = new Thickness(0, 10, 0, 3),
+    };
     readonly TextBlock _voiceDuration = new() { FontSize = 14, Foreground = LiveIndicator, VerticalAlignment = VerticalAlignment.Center };
     readonly TextBlock _voiceMicText = VoiceCaption(), _voiceAudioText = VoiceCaption();
     readonly TextBlock _voiceMicIcon = VoiceSymbol(), _voiceAudioIcon = VoiceSymbol();
@@ -46,10 +53,10 @@ public sealed partial class NotchWindow
         FontFamily = IconFont, FontSize = 17, Foreground = Look.Ink, VerticalAlignment = VerticalAlignment.Center,
     };
 
-    Control BuildVoiceTab()
+    static void PaintVoiceWash(Border surface)
     {
         bool light = Designs.Contrast(Look.Current.Ink, 0xFF000000) < 4.5;
-        _voiceWash.Background = new LinearGradientBrush
+        surface.Background = new LinearGradientBrush
         {
             StartPoint = new(0, 0, RelativeUnit.Relative), EndPoint = new(1, 0, RelativeUnit.Relative),
             GradientStops =
@@ -60,27 +67,25 @@ public sealed partial class NotchWindow
                 new GradientStop(Color.FromUInt32(light ? 0xFFA8E9D9 : 0xFF157566), 1),
             },
         }.ToImmutable();
-        _voiceWash.Child = new Border
+        surface.Child = new Border
         {
             Background = light
                 ? Look.VerticalGradient((0xFFF9F8FF, 0), (0xB8F8FAFC, 0.35), (0x00F8FAFC, 1))
                 : Look.VerticalGradient((0xFF0D0D18, 0), (0xCF101123, 0.25), (0x6011112C, 0.63), (0x00121026, 1)),
         };
+    }
+
+    Control BuildVoiceTab()
+    {
+        PaintVoiceWash(_voiceWash);
         _voiceScroller.Content = _voicePeople;
         _voicePage.Children.Add(_voiceScroller);
 
-        var header = new StackPanel
-        {
-            Orientation = Orientation.Horizontal, Spacing = 10, HorizontalAlignment = HorizontalAlignment.Center,
-            Margin = new Thickness(0, 10, 0, 3),
-        };
-        header.Children.Add(DiscordNoticeCard.Badge(34));
         var title = VoiceCaption();
         title.Text = "Discord";
         title.FontSize = 16;
-        header.Children.Add(title);
-        header.Children.Add(_voiceDuration);
-        _voiceFallback.Children.Add(header);
+        _voiceFallbackHeader.Children.AddRange([DiscordNoticeCard.Badge(34), title, _voiceDuration]);
+        _voiceFallback.Children.Add(_voiceFallbackHeader);
         _voiceFallback.Children.Add(new TextBlock
         {
             Text = L10n.T("No visible participant list in Discord"), FontSize = 13, Foreground = Look.InkA(0xD5),
@@ -106,7 +111,17 @@ public sealed partial class NotchWindow
         actions.Children.Add(_voiceMic);
         actions.Children.Add(_voiceAudio);
         _voicePage.Children.Add(actions);
-        return _voicePage;
+        // The scroll viewer can finish measuring after the participant list changes.
+        // Resize the detached window once the new rows have actually been arranged.
+        _voicePage.SizeChanged += (_, _) =>
+        {
+            if (_sideOpen) Dispatcher.UIThread.Post(() =>
+            {
+                if (_sideOpen) SyncDiscordNotch();
+            }, DispatcherPriority.Loaded);
+        };
+        _voiceHost.Child = _voicePage;
+        return _voiceHost;
     }
 
     static Control VoiceAvatar(VoiceParticipant person)
@@ -196,26 +211,31 @@ public sealed partial class NotchWindow
             deaf ? L10n.T("Restore audio in Discord") : L10n.T("Mute audio and microphone in Discord"));
     }
 
-    // Only the visible tab can own a session. Switching tools, disabling the feature,
-    // a different call or closing the notch drops all names and cancels queued input.
+    // Both layouts share one session. Leaving the call view or switching calls
+    // drops all names and cancels queued input.
+    bool _voiceOpen;
+
     void SyncVoiceTab(bool visible)
     {
-        if (_voiceWash.IsVisible == visible) return;
-        _voiceWash.IsVisible = visible;
+        if (_voiceOpen == visible) return;
+        _voiceOpen = visible;
+        _voiceWash.IsVisible = visible && !_sideOpen;
         _voiceSession?.Cancel();
         _voiceSession = null;
         _voiceAction = null;
         _voiceWake = null;
         _voiceScroller.Offset = default;
         RenderVoice(DiscordCallSnapshot.Empty);
-        if (!visible || SelfTestFolder != null || _discordCall == null || _call == null) return;
+        var voice = _sideOpen ? _sideCall : _call;
+        if (!visible || SelfTestFolder != null || _discordCall == null || voice == null) return;
         _voiceSession = new CancellationTokenSource();
-        _ = PollVoiceAsync(_discordCall, _call.Key, _voiceSession);
+        _ = PollVoiceAsync(_discordCall, voice.Key, _voiceSession);
     }
 
     void RequestVoiceAction(DiscordControl control)
     {
-        if (_voiceSession == null || _voiceAction != null || !DiscordTabAvailable || !_voiceWash.IsVisible) return;
+        if (_voiceSession == null || _voiceAction != null || !_voiceOpen || !DiscordTabEnabled ||
+            (_sideOpen ? _sideCall == null : !DiscordTabAvailable)) return;
         var state = control == DiscordControl.Microphone ? _voiceState.Muted : _voiceState.Deafened;
         if (!state.HasValue || (control == DiscordControl.Microphone && _voiceState.Deafened == true)) return;
         _voiceAction = new(control, state.Value, Environment.TickCount64 + 1500);
@@ -265,7 +285,11 @@ public sealed partial class NotchWindow
                     !_voiceState.People.SequenceEqual(view.People))
                 {
                     RenderVoice(view);
-                    if (resize) ApplyState(animate: true);
+                    if (resize)
+                    {
+                        if (_sideOpen) SyncDiscordNotch();
+                        else ApplyState(animate: true);
+                    }
                 }
                 if (_voiceAction != null) continue;
                 _voiceWake = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);

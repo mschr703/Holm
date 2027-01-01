@@ -77,6 +77,7 @@ public sealed partial class NotchWindow : Window
         _autostart = platform.Autostart;
         _notifications = platform.Notifications;
         _discordCall = platform.DiscordCall;
+        _sideExpiry.Tick += (_, _) => ClearDiscordSideNotice();
         _claudeDesktop = platform.ClaudeDesktop;
         _clipboardPlatform = platform.Clipboard;
         InitDevices(platform);
@@ -222,6 +223,7 @@ public sealed partial class NotchWindow : Window
         _diskSoon.Stop();
         _callTick.Stop();
         SyncVoiceTab(false);
+        CloseDiscordNotch();
         _outageGrace.Stop();
         _vpnSettle.Stop();
         if (_vpnWatching) System.Net.NetworkInformation.NetworkChange.NetworkAddressChanged -= OnAddressChanged;
@@ -313,7 +315,8 @@ public sealed partial class NotchWindow : Window
                    : _timer != null ? NotchState.Timer
                    : NotchState.Idle;
 
-        SyncVoiceTab(target == NotchState.Expanded && !_hiddenForFullscreen && _tool == Tool.DiscordCall && DiscordTabAvailable);
+        SyncVoiceTab(!_hiddenForFullscreen && !HiddenByChoice && (_sideOpen ||
+            (target == NotchState.Expanded && _tool == Tool.DiscordCall && DiscordTabAvailable)));
         // Over a maximized browser the notch is the idle pill, so the tabs under it can be clicked.
         bool browserMini = _browserInFront && !_hiddenForFullscreen && SensorsInUse.Count == 0
                            && target is NotchState.Idle or NotchState.Media or NotchState.Timer;
@@ -418,6 +421,7 @@ public sealed partial class NotchWindow : Window
         UpdateEqualizer();
         UpdateLyricsTimerState();
         ShowVerity();
+        SyncDiscordNotch();
     }
 
     /// <summary>Room for a shape this high at this scale, including the spring's overshoot.</summary>
@@ -650,6 +654,14 @@ public sealed partial class NotchWindow : Window
         Canvas.SetLeft(_backdrop, x - MaxEar);
         Canvas.SetTop(_backdrop, 0);
 
+        var outline = NotchOutline(w, h, r, e);
+        _backdrop.Clip = outline;
+        if (_edge.IsVisible) _edge.Data = outline;
+        _prismRim?.ApplyOutline(outline, h);
+    }
+
+    static StreamGeometry NotchOutline(double w, double h, double r, double e)
+    {
         // Backdrop coordinates: the notch itself spans [left, right], the shoulders sit outside it.
         double left = MaxEar, right = MaxEar + w;
         var outline = new StreamGeometry();
@@ -666,9 +678,7 @@ public sealed partial class NotchWindow : Window
             if (e > 0) c.ArcTo(new Point(left - e, 0), new Size(e, e), 0, false, SweepDirection.CounterClockwise);
             c.EndFigure(true);
         }
-        _backdrop.Clip = outline;
-        if (_edge.IsVisible) _edge.Data = outline;
-        _prismRim?.ApplyOutline(outline, h);
+        return outline;
     }
 
     /// <summary>Clicks land on the notch (with room for the spring's overshoot) and pass through beside it.</summary>
@@ -689,6 +699,15 @@ public sealed partial class NotchWindow : Window
         double centre = HitCentre;
         int left = (int)Math.Floor((centre - _hitRegionWidth / 2) * scale);
         int right = (int)Math.Ceiling((centre + _hitRegionWidth / 2) * scale);
+        // The extra room for a spring must not catch clicks meant for the other notch.
+        if (_discordNotch is { IsVisible: true, Placement.Below: false } side)
+        {
+            var p = side.Placement;
+            int gap = (int)Math.Floor(5 * scale);
+            if (p.OnLeft) left = Math.Max(left, p.Left + p.Width - Position.X + gap);
+            else right = Math.Min(right, p.Left - Position.X - gap);
+        }
+        if (right <= left) return;
         _platform.SetHitRegion(handle.Handle, left, 0, right - left, (int)Math.Ceiling(_hitRegionHeight * scale));
     }
 }

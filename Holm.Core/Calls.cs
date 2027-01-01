@@ -36,6 +36,18 @@ internal static class Calls
         return calls ? Current(uses) : null;
     }
 
+    /// <summary>Detaching routes all Discord clients away from the main notch while the overlay is enabled.</summary>
+    internal static (SensorUse? Main, SensorUse? Side) ForNotches(IEnumerable<SensorUse> uses, bool calls, bool discordOverlay, bool detached)
+    {
+        // Both views must select their calls from the same observation.
+        if (calls && discordOverlay && uses is not IReadOnlyCollection<SensorUse>) uses = uses.ToArray();
+        if (!detached || !discordOverlay) return (ForNotch(uses, calls, discordOverlay), null);
+
+        var side = ForNotch(uses, calls: false, discordOverlay: true);
+        var main = calls ? Current(uses.Where(u => !IsDiscord(u.Key))) : null;
+        return (main, side);
+    }
+
     /// <summary>The call going on: a call app before a browser, the longest running first. Null if there is none.</summary>
     public static SensorUse? Current(IEnumerable<SensorUse> uses)
         => uses.Where(u => u.Sensor == Sensor.Microphone && IsCallApp(u.Key))

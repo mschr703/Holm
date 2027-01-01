@@ -1,4 +1,5 @@
 // Modified for Holm Local by mschr703 (2026).
+using System.Text.Json;
 using Holm.Platform;
 #if HOLM_WINDOWS_TESTS
 using Holm.Platform.Windows;
@@ -11,7 +12,7 @@ public sealed class DiscordCallTests
     [Fact]
     public void The_discord_tab_is_independent_from_general_calls_and_message_previews()
     {
-        var settings = System.Text.Json.JsonSerializer.Deserialize<AppSettings>("{\"Calls\":true,\"DiscordPreview\":true}")!;
+        var settings = JsonSerializer.Deserialize<AppSettings>("{\"Calls\":true,\"DiscordPreview\":true}")!;
         Assert.False(settings.DiscordCallOverlay);
         var now = DateTime.UtcNow;
         var zoom = new SensorUse(Sensor.Microphone, "Zoom", "Zoom", now.AddMinutes(-2));
@@ -23,6 +24,58 @@ public sealed class DiscordCallTests
         Assert.Same(voice, Calls.ForNotch([voice, zoom], true, true));
         Assert.Same(voice, Calls.ForNotch([voice, zoom], false, true));
         Assert.Same(zoom, Calls.ForNotch([zoom], true, true));
+    }
+
+    [Fact]
+    public void Detachment_defaults_to_inline_and_round_trips_without_enabling_integrations()
+    {
+        Assert.False(new AppSettings().DiscordDetached);
+        var previous = JsonSerializer.Deserialize<AppSettings>("{\"DiscordCallOverlay\":true}")!;
+        Assert.False(previous.DiscordDetached);
+        var settings = new AppSettings { DiscordDetached = true };
+        var restored = JsonSerializer.Deserialize<AppSettings>(JsonSerializer.Serialize(settings))!;
+        Assert.True(restored.DiscordDetached);
+        Assert.False(restored.DiscordCallOverlay);
+        Assert.False(restored.DiscordPreview);
+        Assert.False(restored.Notifications);
+        Assert.False(restored.Calls);
+    }
+
+    [Theory]
+    [InlineData(false, false, false, null, null)]
+    [InlineData(false, false, true, null, null)]
+    [InlineData(false, true, false, "Discord", null)]
+    [InlineData(false, true, true, null, "Discord")]
+    [InlineData(true, false, false, "Zoom", null)]
+    [InlineData(true, false, true, "Zoom", null)]
+    [InlineData(true, true, false, "Discord", null)]
+    [InlineData(true, true, true, "Zoom", "Discord")]
+    public void Detaching_preserves_the_main_call_when_zoom_and_discord_overlap(
+        bool calls, bool overlay, bool detached, string? mainKey, string? sideKey)
+    {
+        var now = DateTime.UtcNow;
+        var zoom = new SensorUse(Sensor.Microphone, "Zoom", "Zoom", now.AddMinutes(-2));
+        var voice = new SensorUse(Sensor.Microphone, "Discord", "Discord", now);
+        var (main, side) = Calls.ForNotches([voice, zoom], calls, overlay, detached);
+        Assert.Equal(mainKey, main?.Key);
+        Assert.Equal(sideKey, side?.Key);
+    }
+
+    [Fact]
+    public void Only_the_earliest_discord_microphone_appears_and_never_on_both_notches()
+    {
+        var now = DateTime.UtcNow;
+        var camera = new SensorUse(Sensor.Camera, "Discord", "Discord", now.AddHours(-1));
+        var regular = new SensorUse(Sensor.Microphone, "Discord", "Discord", now.AddMinutes(-2));
+        var canary = new SensorUse(Sensor.Microphone, "Discord Canary", "discordcanary", now.AddMinutes(-5));
+        var ptb = new SensorUse(Sensor.Microphone, "Discord PTB", "DiscordPTB", now.AddMinutes(-3));
+        var zoom = new SensorUse(Sensor.Microphone, "Zoom", "Zoom", now);
+        var (main, side) = Calls.ForNotches([camera, regular, canary, ptb], true, true, true);
+        Assert.Null(main);
+        Assert.Same(canary, side);
+        Assert.Same(zoom, Calls.ForNotches([regular, canary, ptb, zoom], true, true, true).Main);
+        Assert.Same(canary, Calls.ForNotches([regular, canary, ptb, zoom], true, false, true).Main);
+        Assert.Null(Calls.ForNotches([camera, zoom], true, true, true).Side);
     }
 
     [Theory]

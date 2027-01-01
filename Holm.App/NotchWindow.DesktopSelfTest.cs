@@ -66,6 +66,20 @@ public sealed partial class NotchWindow
             Snapshot(Path.Combine(folder, name + ".png"));
         }
         Check(!_settings.PingAuthenticator && !_settings.ShowVerity && !_settings.WeatherAutoLocation, "Unexpected automatic opt-in.");
+        await Visit("general");
+        void ChangeLayout()
+        {
+            Flip("Separate Discord notch");
+            var apply = Hub().GetVisualDescendants().OfType<Button>().Single(b => Equals(b.Content, L10n.T("Apply")));
+            Check(apply.IsEnabled, "Missing pending layout change.");
+            apply.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        }
+        ChangeLayout();
+        Check(_settings.DiscordDetached && !_settings.DiscordCallOverlay && !_settings.DiscordPreview &&
+            _discordNotch == null && !_sensorsRunning, "Position enabled a private integration.");
+        await HubPicture("detached");
+        ChangeLayout();
+        Check(!_settings.DiscordDetached, "Could not restore the inline call.");
         await Visit("desktop");
         foreach (var name in new[] { "VPN indicator", "Low disk space", "Connection status", "USB drives", "Caps Lock", "Volume and media keys" })
             Flip(name);

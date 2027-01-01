@@ -67,6 +67,8 @@ public sealed partial class NotchWindow
                     s => s.ReactiveEqualizer, on => { _settings.ReactiveEqualizer = on; Save(); UpdateEqualizer(); }),
                 Switch(L10n.T("Drag notch position"), "\uE7C2", L10n.T("Drag the top edge left or right."),
                     s => s.Draggable, SetDraggable, L10n.T("Reset Position"), () => SetNotchPosition(null)),
+                Switch(L10n.T("Separate Discord notch"), "\uE7F4", L10n.T("Show enabled Discord previews and calls beside the main notch. It disappears when idle."),
+                    s => s.DiscordDetached, SetDiscordDetached),
                 Switch(L10n.T("Minimize when idle"), "\uE921", null, s => s.MiniIdle,
                     on => { _settings.MiniIdle = on; Save(); ApplyState(animate: true); }),
                 Switch(L10n.T("Pin time to the notch"), "\uE823", L10n.T("Keep the clock visible alongside weather, music and timers."),

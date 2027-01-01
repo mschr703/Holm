@@ -167,7 +167,10 @@ public sealed partial class NotchWindow
         _toolBarLayout[!IsVisibleProperty] = _toolBar[!IsVisibleProperty];
         Grid.SetColumn(_toolBarLayout, 1);
         row.Children.Add(_toolBarLayout);
-        var right = BuildToolRowRight();
+        _normalToolEnd = BuildToolRowRight();
+        _detachVoice = DiscordDockButton(detach: true);
+        _detachVoice.IsVisible = false;
+        var right = new Panel { Children = { _normalToolEnd, _detachVoice } };
         Grid.SetColumn(right, 2);
         row.Children.Add(right);
         return row;
@@ -246,7 +249,7 @@ public sealed partial class NotchWindow
         (_mixerPage, _mixerToolBtn, Tool.Mixer),
         (_aiPage, _aiToolBtn, Tool.Ai),
         (_clipboardPage, _clipboardToolBtn, Tool.Clipboard),
-        (_voicePage, _voiceToolBtn, Tool.DiscordCall),
+        (_voiceHost, _voiceToolBtn, Tool.DiscordCall),
     };
 
     /// <summary>Opens a tool's page, or goes back home when it is open already.</summary>
@@ -275,6 +278,8 @@ public sealed partial class NotchWindow
         if (tool == Tool.None) EndTyping();
         if (tool != Tool.Ai) _openedFromRing = false;
         _tool = tool;
+        _normalToolEnd.IsVisible = tool != Tool.DiscordCall;
+        _detachVoice.IsVisible = tool == Tool.DiscordCall;
         Control? activePage = null;
         ShowHomeSections();
         _toolPage.IsVisible = tool != Tool.None;

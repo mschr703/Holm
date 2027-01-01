@@ -21,7 +21,8 @@ public sealed partial class NotchWindow
     }
 
     /// <summary>Something is open that a click elsewhere should close.</summary>
-    bool ClosesOnClickAway => (_hovered && !PinnedClockOpen) || _peekActive || _volumePeek || (_taskVisible && _taskHide.IsEnabled);
+    bool ClosesOnClickAway => (_hovered && !PinnedClockOpen) || _peekActive || _volumePeek ||
+        _sideOpen || _sideNotice != null || (_taskVisible && _taskHide.IsEnabled);
 
     /// <summary>Starts or stops watching for clicks away as the notch opens and closes (from ApplyState).</summary>
     void WatchClicksAway()
@@ -33,6 +34,7 @@ public sealed partial class NotchWindow
     {
         if (!ClosesOnClickAway || _menuOpen || IsHolmUnderPointer()) return;
         Diag.Log("Closed by a click elsewhere");
+        DismissDiscordSide();
         _expandDelay.Stop();
         EndPeek();
         _volumeTimer.Stop();
@@ -47,5 +49,5 @@ public sealed partial class NotchWindow
     }
 
     /// <summary>Whether the pointer is over one of Holm's own windows: the notch, its menus, the settings window.</summary>
-    bool IsHolmUnderPointer() => _island.IsPointerOver || _settingsWindow?.IsPointerOver == true;
+    bool IsHolmUnderPointer() => _island.IsPointerOver || _settingsWindow?.IsPointerOver == true || _discordNotch?.IsPointerOver == true;
 }

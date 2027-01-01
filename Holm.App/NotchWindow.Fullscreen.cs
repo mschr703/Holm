@@ -73,5 +73,7 @@ public sealed partial class NotchWindow
         if (_browserInFront != wasBrowser || (wasFullscreen && !front.Fullscreen && !HiddenByChoice)) ApplyState(animate: true);
         // As the WPF app: back above a window that covers it, but not while its menu is open (the menu would flicker).
         if (!_hiddenForFullscreen && !HiddenByChoice && !_menuOpen && TryGetPlatformHandle() is { } top) _platform.KeepOnTop(top.Handle);
+        if (_discordNotch is { IsVisible: true } side && !_menuOpen && side.TryGetPlatformHandle() is { } handleSide)
+            _platform.KeepOnTop(handleSide.Handle);
     }
 }

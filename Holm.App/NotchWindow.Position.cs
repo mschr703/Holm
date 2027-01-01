@@ -34,6 +34,7 @@ public sealed partial class NotchWindow
         double skew = _dragSkew.AngleX == 0 ? 0 : Math.Abs(Math.Tan(_dragSkew.AngleX * Math.PI / 180)) * _hSpring.Value;
         _positionShift.X = NotchPlacement.FitOffset(_requestedOffset, available,
             (width + 2 * skew) * _notchScale.ScaleX, RenderScaling);
+        PositionDiscordNotch(width + 2 * skew);
     }
 
     void FillPositionMenu(MenuItem menu)
@@ -59,6 +60,13 @@ public sealed partial class NotchWindow
         };
         drag.Click += (_, _) => SetDraggable(!_settings.Draggable);
         menu.Items.Add(drag);
+        var separate = new MenuItem
+        {
+            Header = L10n.T("Separate Discord notch"), ToggleType = MenuItemToggleType.CheckBox,
+            IsChecked = _settings.DiscordDetached,
+        };
+        separate.Click += (_, _) => SetDiscordDetached(!_settings.DiscordDetached);
+        menu.Items.Add(separate);
     }
 
     void SetDraggable(bool on)

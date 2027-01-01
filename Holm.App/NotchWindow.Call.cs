@@ -20,7 +20,7 @@ public sealed partial class NotchWindow
 {
     const string PhoneGlyph = "", MutedMicGlyph = "", PausedGlyph = "";
 
-    SensorUse? _call;
+    SensorUse? _call, _sideCall;
     string? _shownCallTime;
     readonly DispatcherTimer _callTick = new() { Interval = TimeSpan.FromSeconds(1) };
     readonly CallPause _callPause = new();
@@ -73,12 +73,18 @@ public sealed partial class NotchWindow
     /// <summary>Called whenever the apps using the microphone or its mute change.</summary>
     void ShowCall()
     {
-        var call = Calls.ForNotch(AllSensors, _settings.Calls, DiscordTabEnabled);
+        var (call, side) = Calls.ForNotches(AllSensors, _settings.Calls, DiscordTabEnabled, _settings.DiscordDetached);
+        if (side?.Key != _sideCall?.Key || side?.Since != _sideCall?.Since)
+        {
+            if (_sideOpen) SetSideOpen(false);
+            _sideCall = side;
+            SyncDiscordNotch();
+        }
         bool voice = DiscordTabEnabled && call != null && Calls.IsDiscord(call.Key);
         if (call?.Key != _call?.Key || call?.Since != _call?.Since || voice != _voiceToolBtn.IsVisible)
         {
             var ended = _call;
-            SyncVoiceTab(false);
+            if (!_sideOpen) SyncVoiceTab(false);
             _call = call;
             _shownCallTime = null;
             if (call != null)
@@ -87,7 +93,7 @@ public sealed partial class NotchWindow
                 _callRowLogoHost.Child = CallLogo(call, 28);
                 _callRowTitle.Text = L10n.Format(Calls.IsBrowser(call.Key) ? "Call in {0}" : "{0} call", call.Name);
             }
-            else if (ended != null && _settings.Calls) // not when you just switched calls off
+            else if (ended != null && _settings.Calls && !(side != null && Calls.IsDiscord(ended.Key)))
             {
                 Diag.Log("Call ended");
                 ShowPeek(PhoneGlyph, L10n.T("Call ended"), FormatTime(DateTime.UtcNow - ended.Since), Dim);
@@ -98,8 +104,7 @@ public sealed partial class NotchWindow
         }
         if (_call == null)
         {
-            _callTick.Stop();
-            _callRowTitle.Text = _callTime.Text = _callRowTime.Text = "";
+            UpdateCallTime();
             return;
         }
 
@@ -116,13 +121,26 @@ public sealed partial class NotchWindow
     /// <summary>How long the call runs; the next tick comes right when the shown second changes.</summary>
     void UpdateCallTime()
     {
+        var now = DateTime.UtcNow;
+        if (_sideCall != null)
+        {
+            var duration = now - _sideCall.Since;
+            if (duration < TimeSpan.Zero) duration = TimeSpan.Zero;
+            _discordNotch?.SetDuration(FormatTime(duration));
+            if (_call == null)
+            {
+                _callTime.Text = _callRowTime.Text = _callRowTitle.Text = "";
+                ScheduleCallTick(duration);
+                return;
+            }
+        }
         if (_call is not { } call)
         {
             _callTick.Stop();
             _callRowTitle.Text = _callTime.Text = _callRowTime.Text = "";
             return;
         }
-        var elapsed = DateTime.UtcNow - call.Since;
+        var elapsed = now - call.Since;
         if (elapsed < TimeSpan.Zero) elapsed = TimeSpan.Zero;
         string text = FormatTime(elapsed);
         if (text != _shownCallTime)
@@ -132,6 +150,11 @@ public sealed partial class NotchWindow
             _callTime.Text = _callRowTime.Text = _voiceDuration.Text = text;
             if (wider && HasNotchStatus && _state == NotchState.Call) ApplyState(animate: true);
         }
+        ScheduleCallTick(elapsed);
+    }
+
+    void ScheduleCallTick(TimeSpan elapsed)
+    {
         _callTick.Interval = TimeSpan.FromMilliseconds(1000 - elapsed.TotalMilliseconds % 1000 + 15);
         if (!_callTick.IsEnabled) _callTick.Start();
     }

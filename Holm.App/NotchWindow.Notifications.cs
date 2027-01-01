@@ -152,10 +152,18 @@ public sealed partial class NotchWindow
         if (!_noticeDetails && _settings.ClosedNotchMessages) _unread = Math.Min(20, _unread + 1);
         if (_notices.Count > 20) _notices.RemoveAt(20);
         RenderNotices();
-        if (mode != NotificationMode.Announce || _taskVisible || _menuOpen || _settingsWindow != null || !CanPeek) return;
+        if (mode != NotificationMode.Announce || _taskVisible || _menuOpen || _settingsWindow != null ||
+            _hiddenForFullscreen || HiddenByChoice) return;
+        bool discord = _settings.DiscordPreview && NotificationRules.IsDiscord(notice.App);
+        if (discord && _settings.DiscordDetached)
+        {
+            ShowDiscordSideNotice(notice);
+            return;
+        }
+        if (!CanPeek) return;
         // A separate opt-in is required before a Discord alert may show message content.
         // All other sources keep their title and body behind a deliberate click.
-        if (_settings.DiscordPreview && NotificationRules.IsDiscord(notice.App))
+        if (discord)
         {
             if (_volumePeek) return;
             _peekView.Child = new DiscordNoticeCard(notice);
@@ -181,6 +189,7 @@ public sealed partial class NotchWindow
 
     void DismissNoticePeek()
     {
+        ClearDiscordSideNotice();
         if (_noticePeek)
         {
             EndPeek();

@@ -125,7 +125,7 @@ public sealed partial class NotchWindow
         _knownSensors = uses.Select(u => (u.Sensor, u.Key)).ToHashSet();
         ShowPrivacy();
         // Say once which app started (the camera first); the dot then stays while it records. A call shows itself.
-        if (_call != null) started.RemoveAll(u => u.Sensor == Sensor.Microphone && u.Key == _call.Key);
+        started.RemoveAll(u => u.Sensor == Sensor.Microphone && (u.Key == _call?.Key || u.Key == _sideCall?.Key));
         // Dictation shows itself too (Listening), so Handy's microphone isn't announced a second time over it.
         if (_settings.Dictation) started.RemoveAll(u => u.Sensor == Sensor.Microphone && IsHandy(u));
         if (started.Count == 0) return;
@@ -159,7 +159,7 @@ public sealed partial class NotchWindow
         _privacyRows.Children.Clear();
         // The generic call row already has a system mute button. Discord's own tab
         // only controls Discord, so leave the system microphone in the privacy area.
-        var call = Calls.ForNotch(AllSensors, _settings.Calls, DiscordTabEnabled);
+        var (call, _) = Calls.ForNotches(AllSensors, _settings.Calls, DiscordTabEnabled, _settings.DiscordDetached);
         if (DiscordTabEnabled && call != null && Calls.IsDiscord(call.Key)) call = null;
         var uses = SensorsInUse.Where(u => call == null || u.Sensor != Sensor.Microphone || u.Key != call.Key).ToList();
         bool shown = uses.Count > 0;
